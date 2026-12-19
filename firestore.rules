@@ -1,0 +1,623 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        request.auth.token.firebase.sign_in_provider == 'password'
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'rahulputhukkattil06@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'fullName', 'email', 'country', 'mobile', 'balance', 'miningSpeed',
+        'planId', 'planName', 'adFree', 'planExpiresAt', 'lastClaimAt', 'nextClaimAt',
+        'referralCode', 'referredBy', 'referralCount', 'referralEarnings',
+        'boostCountToday', 'boostLastDate', 'banned', 'emailVerified',
+        'registrationIpHash', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'uid', 'fullName', 'email', 'country', 'mobile', 'balance', 'miningSpeed',
+        'planId', 'planName', 'adFree', 'planExpiresAt', 'lastClaimAt', 'nextClaimAt',
+        'referralCode', 'referredBy', 'referralCount', 'referralEarnings',
+        'boostCountToday', 'boostLastDate', 'banned', 'emailVerified',
+        'registrationIpHash', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+      data.country is string && data.country.size() <= 80 &&
+      data.mobile is string && data.mobile.size() <= 32 &&
+      data.balance is number && data.balance >= 0 &&
+      data.miningSpeed is number && data.miningSpeed >= 1 && data.miningSpeed <= 500 &&
+      isValidId(data.planId) && data.planId.size() <= 64 &&
+      data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 80 &&
+      data.adFree is bool &&
+      data.planExpiresAt is string && data.planExpiresAt.size() <= 64 &&
+      data.lastClaimAt is number && data.lastClaimAt >= 0 &&
+      data.nextClaimAt is number && data.nextClaimAt >= 0 &&
+      isValidId(data.referralCode) && data.referralCode.size() <= 32 &&
+      data.referredBy is string && data.referredBy.size() <= 128 &&
+      data.referralCount is number && data.referralCount >= 0 &&
+      data.referralEarnings is number && data.referralEarnings >= 0 &&
+      data.boostCountToday is number && data.boostCountToday >= 0 && data.boostCountToday <= 100 &&
+      data.boostLastDate is string && data.boostLastDate.size() <= 16 &&
+      data.banned is bool &&
+      data.emailVerified is bool &&
+      data.registrationIpHash is string && data.registrationIpHash.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+        'id', 'userId', 'type', 'amount', 'status', 'description',
+        'walletAddress', 'txHash', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'userId', 'type', 'amount', 'status', 'description',
+        'walletAddress', 'txHash', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.userId) &&
+      data.type is string && data.type in [
+        'Mining Claim', 'Boost Reward', 'Referral Bonus', 'Withdrawal',
+        'Plan Purchase', 'Admin Adjustment', 'Withdrawal Refund'
+      ] &&
+      data.amount is number &&
+      data.status is string && data.status in ['Completed', 'Pending', 'Approved', 'Rejected'] &&
+      data.description is string && data.description.size() <= 240 &&
+      data.walletAddress is string && data.walletAddress.size() <= 128 &&
+      data.txHash is string && data.txHash.size() <= 140 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidReferralEntry(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'bonusEarned', 'joinedAt']) &&
+      data.keys().hasOnly(['uid', 'fullName', 'bonusEarned', 'joinedAt']) &&
+      isValidId(data.uid) &&
+      data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+      data.bonusEarned is number && data.bonusEarned >= 0 && data.bonusEarned <= 10000 &&
+      data.joinedAt is timestamp;
+    }
+
+    function isValidReferralCodeLookup(data) {
+      return data.keys().hasAll(['code', 'ownerUid', 'ownerName']) &&
+      data.keys().hasOnly(['code', 'ownerUid', 'ownerName']) &&
+      isValidId(data.code) && data.code.size() <= 32 &&
+      isValidId(data.ownerUid) &&
+      data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100;
+    }
+
+    function isValidSubscriptionPlan(data) {
+      return data.keys().hasAll([
+        'id', 'name', 'targetAudience', 'priceUsd', 'priceBnb', 'durationDays',
+        'miningSpeed', 'adFree', 'dailyBoostLimit', 'features', 'active',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'name', 'targetAudience', 'priceUsd', 'priceBnb', 'durationDays',
+        'miningSpeed', 'adFree', 'dailyBoostLimit', 'features', 'active',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) && data.id.size() <= 64 &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+      data.targetAudience is string && data.targetAudience.size() <= 120 &&
+      data.priceUsd is number && data.priceUsd >= 0 &&
+      data.priceBnb is number && data.priceBnb >= 0 &&
+      data.durationDays is number && data.durationDays >= 1 && data.durationDays <= 3650 &&
+      data.miningSpeed is number && data.miningSpeed >= 1 && data.miningSpeed <= 500 &&
+      data.adFree is bool &&
+      data.dailyBoostLimit is number && data.dailyBoostLimit >= 0 && data.dailyBoostLimit <= 100 &&
+      data.features is list && data.features.size() <= 10 &&
+      (data.features.size() == 0 || data.features[0] is string) &&
+      data.active is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidWithdrawalRequest(data) {
+      return data.keys().hasAll([
+        'id', 'userId', 'userName', 'userEmail', 'amount', 'walletAddress',
+        'status', 'adminNote', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'userId', 'userName', 'userEmail', 'amount', 'walletAddress',
+        'status', 'adminNote', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.userId) &&
+      data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+      data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 200 &&
+      data.amount is number && data.amount > 0 &&
+      data.walletAddress is string && data.walletAddress.size() == 42 && data.walletAddress.matches('^0x[a-fA-F0-9]{40}$') &&
+      data.status is string && data.status in ['Pending', 'Approved', 'Rejected'] &&
+      data.adminNote is string && data.adminNote.size() <= 240 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentProof(data) {
+      return data.keys().hasAll([
+        'id', 'userId', 'userName', 'userEmail', 'planId', 'planName',
+        'amountUsd', 'gatewayName', 'txHash', 'status', 'adminNote',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'userId', 'userName', 'userEmail', 'planId', 'planName',
+        'amountUsd', 'gatewayName', 'txHash', 'status', 'adminNote',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.userId) &&
+      data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+      data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 200 &&
+      isValidId(data.planId) && data.planId.size() <= 64 &&
+      data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 80 &&
+      data.amountUsd is number && data.amountUsd >= 0 &&
+      data.gatewayName is string && data.gatewayName.size() >= 1 && data.gatewayName.size() <= 80 &&
+      data.txHash is string && data.txHash.size() >= 6 && data.txHash.size() <= 140 &&
+      data.status is string && data.status in ['Pending', 'Approved', 'Rejected'] &&
+      data.adminNote is string && data.adminNote.size() <= 240 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidGlobalSettings(data) {
+      return data.keys().hasAll([
+        'baseMiningReward', 'miningCycleHours', 'referralBonus', 'minWithdrawal',
+        'boostMinReward', 'boostMaxReward', 'dailyBoostLimit',
+        'requireEmailVerification', 'ipRegistrationLimit',
+        'unityAdsEnabled', 'unityAndroidGameId', 'unityIosGameId',
+        'unityRewardedPlacementId', 'unityInterstitialPlacementId', 'unityTestMode',
+        'customWebAdCode', 'adDurationSeconds', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'baseMiningReward', 'miningCycleHours', 'referralBonus', 'minWithdrawal',
+        'boostMinReward', 'boostMaxReward', 'dailyBoostLimit',
+        'requireEmailVerification', 'ipRegistrationLimit',
+        'unityAdsEnabled', 'unityAndroidGameId', 'unityIosGameId',
+        'unityRewardedPlacementId', 'unityInterstitialPlacementId', 'unityTestMode',
+        'customWebAdCode', 'adDurationSeconds', 'updatedAt'
+      ]) &&
+      data.baseMiningReward is number && data.baseMiningReward >= 1 &&
+      data.miningCycleHours is number && data.miningCycleHours >= 1 &&
+      data.referralBonus is number && data.referralBonus >= 0 &&
+      data.minWithdrawal is number && data.minWithdrawal >= 1 &&
+      data.boostMinReward is number && data.boostMinReward >= 0 &&
+      data.boostMaxReward is number && data.boostMaxReward >= data.boostMinReward &&
+      data.dailyBoostLimit is number && data.dailyBoostLimit >= 0 &&
+      data.requireEmailVerification is bool &&
+      data.ipRegistrationLimit is bool &&
+      data.unityAdsEnabled is bool &&
+      data.unityAndroidGameId is string && data.unityAndroidGameId.size() <= 64 &&
+      data.unityIosGameId is string && data.unityIosGameId.size() <= 64 &&
+      data.unityRewardedPlacementId is string && data.unityRewardedPlacementId.size() <= 64 &&
+      data.unityInterstitialPlacementId is string && data.unityInterstitialPlacementId.size() <= 64 &&
+      data.unityTestMode is bool &&
+      data.customWebAdCode is string && data.customWebAdCode.size() <= 4000 &&
+      data.adDurationSeconds is number && data.adDurationSeconds >= 5 && data.adDurationSeconds <= 120 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAppearanceSettings(data) {
+      return data.keys().hasAll([
+        'siteName', 'tokenSymbol', 'footerText', 'logoUrl', 'bannerUrl', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'siteName', 'tokenSymbol', 'footerText', 'logoUrl', 'bannerUrl', 'updatedAt'
+      ]) &&
+      data.siteName is string && data.siteName.size() >= 1 && data.siteName.size() <= 80 &&
+      data.tokenSymbol is string && data.tokenSymbol.size() >= 1 && data.tokenSymbol.size() <= 16 &&
+      data.footerText is string && data.footerText.size() <= 240 &&
+      data.logoUrl is string && data.logoUrl.size() <= 500 &&
+      data.bannerUrl is string && data.bannerUrl.size() <= 500 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentGatewaysSettings(data) {
+      return data.keys().hasAll([
+        'metamaskEnabled', 'bscRecipientAddress', 'bscChainId',
+        'bscNetworkName', 'manualGateways', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'metamaskEnabled', 'bscRecipientAddress', 'bscChainId',
+        'bscNetworkName', 'manualGateways', 'updatedAt'
+      ]) &&
+      data.metamaskEnabled is bool &&
+      data.bscRecipientAddress is string && data.bscRecipientAddress.size() <= 64 &&
+      data.bscChainId is string && data.bscChainId.size() <= 16 &&
+      data.bscNetworkName is string && data.bscNetworkName.size() <= 64 &&
+      data.manualGateways is list && data.manualGateways.size() <= 6 &&
+      (data.manualGateways.size() == 0 || data.manualGateways[0] is map) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminCredentialsSettings(data) {
+      return data.keys().hasAll([
+        'smtpHost', 'smtpPort', 'smtpUser', 'smtpPass', 'smtpFrom',
+        'smtpSecure', 'unityS2sSecret', 'bscScanApiKey', 'totalRevenueUsd', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'smtpHost', 'smtpPort', 'smtpUser', 'smtpPass', 'smtpFrom',
+        'smtpSecure', 'unityS2sSecret', 'bscScanApiKey', 'totalRevenueUsd', 'updatedAt'
+      ]) &&
+      data.smtpHost is string && data.smtpHost.size() <= 160 &&
+      data.smtpPort is number && data.smtpPort >= 1 && data.smtpPort <= 65535 &&
+      data.smtpUser is string && data.smtpUser.size() <= 160 &&
+      data.smtpPass is string && data.smtpPass.size() <= 200 &&
+      data.smtpFrom is string && data.smtpFrom.size() <= 160 &&
+      data.smtpSecure is bool &&
+      data.unityS2sSecret is string && data.unityS2sSecret.size() <= 200 &&
+      data.bscScanApiKey is string && data.bscScanApiKey.size() <= 200 &&
+      data.totalRevenueUsd is number && data.totalRevenueUsd >= 0 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminBackupMeta(data) {
+      return data.keys().hasAll([
+        'id', 'ownerUid', 'userCount', 'depositCount', 'withdrawalCount',
+        'totalBalance', 'note', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerUid', 'userCount', 'depositCount', 'withdrawalCount',
+        'totalBalance', 'note', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.ownerUid) &&
+      data.ownerUid == request.auth.uid &&
+      data.userCount is number && data.userCount >= 0 &&
+      data.depositCount is number && data.depositCount >= 0 &&
+      data.withdrawalCount is number && data.withdrawalCount >= 0 &&
+      data.totalBalance is number && data.totalBalance >= 0 &&
+      data.note is string && data.note.size() <= 200 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminBackupRecord(data) {
+      return data.keys().hasAll([
+        'recordId', 'backupId', 'ownerUid', 'kind', 'payload', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'recordId', 'backupId', 'ownerUid', 'kind', 'payload', 'updatedAt'
+      ]) &&
+      isValidId(data.recordId) &&
+      isValidId(data.backupId) &&
+      isValidId(data.ownerUid) &&
+      data.ownerUid == request.auth.uid &&
+      data.kind is string && data.kind in ['user', 'deposit', 'withdrawal', 'beneficiary', 'config'] &&
+      data.payload is map && data.payload.keys().size() <= 160 &&
+      data.updatedAt is timestamp;
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) && isSignedIn() && isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().balance == 0 &&
+        incoming().miningSpeed == 1 &&
+        incoming().planId == 'free' &&
+        incoming().adFree == false &&
+        incoming().banned == false &&
+        incoming().referralCount == 0 &&
+        incoming().referralEarnings == 0 &&
+        incoming().boostCountToday == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) && isSignedIn() && isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isOwner(userId) && existing().banned == false && isVerifiedUser() && (
+              // Action 1: Profile & email verification status update
+              incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'country', 'mobile', 'emailVerified', 'updatedAt']) ||
+              // Action 2: Mining cycle claim
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'lastClaimAt', 'nextClaimAt', 'updatedAt']) &&
+                incoming().balance > existing().balance &&
+                incoming().balance <= existing().balance + 50000 &&
+                incoming().lastClaimAt > existing().lastClaimAt &&
+                incoming().nextClaimAt > incoming().lastClaimAt
+              ) ||
+              // Action 3: Boost ad reward claim
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'boostCountToday', 'boostLastDate', 'updatedAt']) &&
+                incoming().balance > existing().balance &&
+                incoming().balance <= existing().balance + 500 &&
+                incoming().boostCountToday >= 1 &&
+                incoming().boostCountToday <= 25
+              ) ||
+              // Action 4: Withdrawal balance deduction
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'updatedAt']) &&
+                incoming().balance >= 0 &&
+                incoming().balance < existing().balance
+              ) ||
+              // Action 5: MetaMask verified plan activation or expiry revert to Free
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['planId', 'planName', 'miningSpeed', 'adFree', 'planExpiresAt', 'updatedAt']) && (
+                  (
+                    incoming().planId == 'free' &&
+                    incoming().miningSpeed == 1 &&
+                    incoming().adFree == false &&
+                    incoming().planExpiresAt == ''
+                  ) ||
+                  (
+                    exists(/databases/$(database)/documents/plans/$(incoming().planId)) &&
+                    get(/databases/$(database)/documents/plans/$(incoming().planId)).data.active == true &&
+                    incoming().miningSpeed == get(/databases/$(database)/documents/plans/$(incoming().planId)).data.miningSpeed &&
+                    incoming().adFree == get(/databases/$(database)/documents/plans/$(incoming().planId)).data.adFree
+                  )
+                )
+              )
+            )
+          ) ||
+          (
+            // Action 6: Single atomic referral bonus credit by newly referred user
+            isVerifiedUser() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'referralCount', 'referralEarnings', 'updatedAt']) &&
+            incoming().referralCount == existing().referralCount + 1 &&
+            incoming().balance >= existing().balance &&
+            (incoming().balance - existing().balance) <= 1000 &&
+            (incoming().balance - existing().balance) == (incoming().referralEarnings - existing().referralEarnings) &&
+            !exists(/databases/$(database)/documents/users/$(userId)/referrals/$(request.auth.uid)) &&
+            existsAfter(/databases/$(database)/documents/users/$(userId)/referrals/$(request.auth.uid))
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // Nested Transactions Sub-Collection
+      match /transactions/{txId} {
+        allow get: if isValidId(userId) && isValidId(txId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isValidId(userId) && isValidId(txId) && isSignedIn() &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidTransaction(incoming()) &&
+          incoming().id == txId &&
+          incoming().userId == userId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time && (
+            isAdmin() ||
+            (
+              isOwner(userId) &&
+              get(/databases/$(database)/documents/users/$(userId)).data.banned == false &&
+              isVerifiedUser() && (
+                (incoming().type in ['Mining Claim', 'Boost Reward'] && incoming().status == 'Completed' && incoming().amount > 0) ||
+                (incoming().type == 'Withdrawal' && incoming().status == 'Pending' && incoming().amount < 0) ||
+                (incoming().type == 'Plan Purchase' && incoming().status in ['Pending', 'Completed'])
+              )
+            ) ||
+            (
+              isVerifiedUser() &&
+              incoming().type == 'Referral Bonus' &&
+              incoming().status == 'Completed' &&
+              incoming().amount > 0 &&
+              incoming().amount <= 1000 &&
+              txId == ('ref_' + request.auth.uid) &&
+              !exists(/databases/$(database)/documents/users/$(userId)/transactions/$(txId)) &&
+              existsAfter(/databases/$(database)/documents/users/$(userId)/referrals/$(request.auth.uid))
+            )
+          );
+
+        allow update: if isValidId(userId) && isValidId(txId) && isAdmin() &&
+          isValidTransaction(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time;
+
+        allow delete: if isValidId(userId) && isValidId(txId) && isAdmin();
+      }
+
+      // Nested Referrals Sub-Collection
+      match /referrals/{referredUid} {
+        allow get: if isValidId(userId) && isValidId(referredUid) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isValidId(userId) && isValidId(referredUid) && isSignedIn() &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidReferralEntry(incoming()) &&
+          incoming().uid == request.auth.uid &&
+          referredUid == request.auth.uid &&
+          incoming().joinedAt == request.time &&
+          !exists(/databases/$(database)/documents/users/$(userId)/referrals/$(referredUid));
+
+        allow update, delete: if isValidId(userId) && isValidId(referredUid) && isAdmin();
+      }
+    }
+
+    // Public Referral Code Lookup (No PII)
+    match /referralCodes/{code} {
+      allow get: if isValidId(code);
+      allow list: if false;
+      allow create: if isValidId(code) && isSignedIn() &&
+        isValidReferralCodeLookup(incoming()) &&
+        incoming().code == code &&
+        incoming().ownerUid == request.auth.uid;
+      allow update, delete: if isValidId(code) && isAdmin();
+    }
+
+    // Subscription Plans
+    match /plans/{planId} {
+      allow get: if isValidId(planId);
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isValidId(planId) && isAdmin() &&
+        isValidSubscriptionPlan(incoming()) &&
+        incoming().id == planId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(planId) && isAdmin() &&
+        isValidSubscriptionPlan(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(planId) && isAdmin();
+    }
+
+    // Withdrawal Requests Queue
+    match /withdrawals/{withdrawalId} {
+      allow get: if isValidId(withdrawalId) && isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(withdrawalId) && isSignedIn() && isVerifiedUser() &&
+        isValidWithdrawalRequest(incoming()) &&
+        incoming().id == withdrawalId &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'Pending' &&
+        incoming().adminNote == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.banned == false;
+
+      allow update: if isValidId(withdrawalId) && isAdmin() &&
+        isValidWithdrawalRequest(incoming()) &&
+        existing().status == 'Pending' &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+
+      allow delete: if isValidId(withdrawalId) && isAdmin();
+    }
+
+    // Payment Proofs Queue
+    match /paymentProofs/{proofId} {
+      allow get: if isValidId(proofId) && isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(proofId) && isSignedIn() && isVerifiedUser() &&
+        isValidPaymentProof(incoming()) &&
+        incoming().id == proofId &&
+        incoming().userId == request.auth.uid &&
+        incoming().status in ['Pending', 'Approved'] &&
+        incoming().adminNote == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/plans/$(incoming().planId));
+
+      allow update: if isValidId(proofId) && isAdmin() &&
+        isValidPaymentProof(incoming()) &&
+        existing().status == 'Pending' &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+
+      allow delete: if isValidId(proofId) && isAdmin();
+    }
+
+    // Settings Collection
+    match /settings/appearance {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidAppearanceSettings(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /settings/global {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidGlobalSettings(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /settings/paymentGateways {
+      allow get: if isSignedIn() || isAdmin();
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidPaymentGatewaysSettings(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /settings/adminCredentials {
+      allow get: if isAdmin();
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidAdminCredentialsSettings(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Explicit Admin Role Collection
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(uid) && isAdmin();
+    }
+
+    // Admin-Only Cloud Backup & Recovery Snapshots
+    match /adminBackups/{backupId} {
+      allow get: if isValidId(backupId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(backupId) && isAdmin() &&
+        isValidAdminBackupMeta(incoming()) &&
+        incoming().id == backupId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(backupId) && isAdmin() &&
+        isValidAdminBackupMeta(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(backupId) && isAdmin();
+
+      match /records/{recordId} {
+        allow get: if isValidId(backupId) && isValidId(recordId) && isAdmin() &&
+          exists(/databases/$(database)/documents/adminBackups/$(backupId));
+        allow list: if isValidId(backupId) && isAdmin() &&
+          exists(/databases/$(database)/documents/adminBackups/$(backupId));
+        allow create, update: if isValidId(backupId) && isValidId(recordId) && isAdmin() &&
+          isValidAdminBackupRecord(incoming()) &&
+          incoming().recordId == recordId &&
+          incoming().backupId == backupId &&
+          incoming().updatedAt == request.time && (
+            (exists(/databases/$(database)/documents/adminBackups/$(backupId)) &&
+              get(/databases/$(database)/documents/adminBackups/$(backupId)).data.ownerUid == request.auth.uid) ||
+            (existsAfter(/databases/$(database)/documents/adminBackups/$(backupId)) &&
+              getAfter(/databases/$(database)/documents/adminBackups/$(backupId)).data.ownerUid == request.auth.uid)
+          );
+        allow delete: if isValidId(backupId) && isValidId(recordId) && isAdmin();
+      }
+    }
+
+    // Connection test doc
+    match /test/connection {
+      allow get: if true;
+    }
+  }
+}

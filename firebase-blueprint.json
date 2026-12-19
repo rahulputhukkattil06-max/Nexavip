@@ -1,0 +1,680 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered miner profile, balance, subscription plan, and mining cycle state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "mobile": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "balance": {
+          "type": "number"
+        },
+        "miningSpeed": {
+          "type": "number"
+        },
+        "planId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "planName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "adFree": {
+          "type": "boolean"
+        },
+        "planExpiresAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "lastClaimAt": {
+          "type": "number"
+        },
+        "nextClaimAt": {
+          "type": "number"
+        },
+        "referralCode": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referredBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "referralCount": {
+          "type": "number"
+        },
+        "referralEarnings": {
+          "type": "number"
+        },
+        "boostCountToday": {
+          "type": "number"
+        },
+        "boostLastDate": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "banned": {
+          "type": "boolean"
+        },
+        "emailVerified": {
+          "type": "boolean"
+        },
+        "registrationIpHash": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "country",
+        "mobile",
+        "balance",
+        "miningSpeed",
+        "planId",
+        "planName",
+        "adFree",
+        "planExpiresAt",
+        "lastClaimAt",
+        "nextClaimAt",
+        "referralCode",
+        "referredBy",
+        "referralCount",
+        "referralEarnings",
+        "boostCountToday",
+        "boostLastDate",
+        "banned",
+        "emailVerified",
+        "registrationIpHash",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TransactionItem": {
+      "title": "TransactionItem",
+      "description": "Ledger entry inside a user's transactions sub-collection.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "maxLength": 40,
+          "enum": [
+            "Mining Claim",
+            "Boost Reward",
+            "Referral Bonus",
+            "Withdrawal",
+            "Plan Purchase",
+            "Admin Adjustment",
+            "Withdrawal Refund"
+          ]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 24,
+          "enum": ["Completed", "Pending", "Approved", "Rejected"]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "walletAddress": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "txHash": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "type",
+        "amount",
+        "status",
+        "description",
+        "walletAddress",
+        "txHash",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReferralEntry": {
+      "title": "ReferralEntry",
+      "description": "Referred user record stored under the referrer's referrals sub-collection.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "bonusEarned": {
+          "type": "number"
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "fullName", "bonusEarned", "joinedAt"]
+    },
+    "ReferralCodeLookup": {
+      "title": "ReferralCodeLookup",
+      "description": "Public referral code index mapping referral codes to owner UID without exposing PII.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": ["code", "ownerUid", "ownerName"]
+    },
+    "SubscriptionPlan": {
+      "title": "SubscriptionPlan",
+      "description": "Admin-managed mining subscription tier.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "targetAudience": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "priceUsd": {
+          "type": "number"
+        },
+        "priceBnb": {
+          "type": "number"
+        },
+        "durationDays": {
+          "type": "number"
+        },
+        "miningSpeed": {
+          "type": "number"
+        },
+        "adFree": {
+          "type": "boolean"
+        },
+        "dailyBoostLimit": {
+          "type": "number"
+        },
+        "features": {
+          "type": "array"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "targetAudience",
+        "priceUsd",
+        "priceBnb",
+        "durationDays",
+        "miningSpeed",
+        "adFree",
+        "dailyBoostLimit",
+        "features",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WithdrawalRequest": {
+      "title": "WithdrawalRequest",
+      "description": "Withdrawal queue item managed by platform administrators.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "userEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "amount": {
+          "type": "number"
+        },
+        "walletAddress": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^0x[a-fA-F0-9]{40}$"
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 24,
+          "enum": ["Pending", "Approved", "Rejected"]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userName",
+        "userEmail",
+        "amount",
+        "walletAddress",
+        "status",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentProof": {
+      "title": "PaymentProof",
+      "description": "Manual crypto transfer proof or confirmed Web3 payment record.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "userEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "planId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "planName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "amountUsd": {
+          "type": "number"
+        },
+        "gatewayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "txHash": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 140
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 24,
+          "enum": ["Pending", "Approved", "Rejected"]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userName",
+        "userEmail",
+        "planId",
+        "planName",
+        "amountUsd",
+        "gatewayName",
+        "txHash",
+        "status",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GlobalSettings": {
+      "title": "GlobalSettings",
+      "description": "Platform mining economy, registration limits, and Unity Ads configuration.",
+      "type": "object",
+      "properties": {
+        "baseMiningReward": { "type": "number" },
+        "miningCycleHours": { "type": "number" },
+        "referralBonus": { "type": "number" },
+        "minWithdrawal": { "type": "number" },
+        "boostMinReward": { "type": "number" },
+        "boostMaxReward": { "type": "number" },
+        "dailyBoostLimit": { "type": "number" },
+        "requireEmailVerification": { "type": "boolean" },
+        "ipRegistrationLimit": { "type": "boolean" },
+        "unityAdsEnabled": { "type": "boolean" },
+        "unityAndroidGameId": { "type": "string", "maxLength": 64 },
+        "unityIosGameId": { "type": "string", "maxLength": 64 },
+        "unityRewardedPlacementId": { "type": "string", "maxLength": 64 },
+        "unityInterstitialPlacementId": { "type": "string", "maxLength": 64 },
+        "unityTestMode": { "type": "boolean" },
+        "customWebAdCode": { "type": "string", "maxLength": 4000 },
+        "adDurationSeconds": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "baseMiningReward",
+        "miningCycleHours",
+        "referralBonus",
+        "minWithdrawal",
+        "boostMinReward",
+        "boostMaxReward",
+        "dailyBoostLimit",
+        "requireEmailVerification",
+        "ipRegistrationLimit",
+        "unityAdsEnabled",
+        "unityAndroidGameId",
+        "unityIosGameId",
+        "unityRewardedPlacementId",
+        "unityInterstitialPlacementId",
+        "unityTestMode",
+        "customWebAdCode",
+        "adDurationSeconds",
+        "updatedAt"
+      ]
+    },
+    "AppearanceSettings": {
+      "title": "AppearanceSettings",
+      "description": "Brand title, token symbol, footer text, logo URL, and homepage banner URL.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "maxLength": 80 },
+        "tokenSymbol": { "type": "string", "maxLength": 16 },
+        "footerText": { "type": "string", "maxLength": 240 },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "bannerUrl": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "siteName",
+        "tokenSymbol",
+        "footerText",
+        "logoUrl",
+        "bannerUrl",
+        "updatedAt"
+      ]
+    },
+    "PaymentGatewaysSettings": {
+      "title": "PaymentGatewaysSettings",
+      "description": "Public checkout configuration for MetaMask BSC and manual crypto gateways.",
+      "type": "object",
+      "properties": {
+        "metamaskEnabled": { "type": "boolean" },
+        "bscRecipientAddress": { "type": "string", "maxLength": 64 },
+        "bscChainId": { "type": "string", "maxLength": 16 },
+        "bscNetworkName": { "type": "string", "maxLength": 64 },
+        "manualGateways": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "metamaskEnabled",
+        "bscRecipientAddress",
+        "bscChainId",
+        "bscNetworkName",
+        "manualGateways",
+        "updatedAt"
+      ]
+    },
+    "AdminCredentialsSettings": {
+      "title": "AdminCredentialsSettings",
+      "description": "Admin-only private SMTP credentials, gateway secrets, and revenue tracking.",
+      "type": "object",
+      "properties": {
+        "smtpHost": { "type": "string", "maxLength": 160 },
+        "smtpPort": { "type": "number" },
+        "smtpUser": { "type": "string", "maxLength": 160 },
+        "smtpPass": { "type": "string", "maxLength": 200 },
+        "smtpFrom": { "type": "string", "maxLength": 160 },
+        "smtpSecure": { "type": "boolean" },
+        "unityS2sSecret": { "type": "string", "maxLength": 200 },
+        "bscScanApiKey": { "type": "string", "maxLength": 200 },
+        "totalRevenueUsd": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "smtpHost",
+        "smtpPort",
+        "smtpUser",
+        "smtpPass",
+        "smtpFrom",
+        "smtpSecure",
+        "unityS2sSecret",
+        "bscScanApiKey",
+        "totalRevenueUsd",
+        "updatedAt"
+      ]
+    },
+    "AdminRoleRecord": {
+      "title": "AdminRoleRecord",
+      "description": "Explicit admin membership record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "addedAt"]
+    },
+    "AdminBackupMeta": {
+      "title": "AdminBackupMeta",
+      "description": "Admin-only cloud backup snapshot metadata for Maharaj Games store recovery.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userCount": { "type": "number" },
+        "depositCount": { "type": "number" },
+        "withdrawalCount": { "type": "number" },
+        "totalBalance": { "type": "number" },
+        "note": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "userCount",
+        "depositCount",
+        "withdrawalCount",
+        "totalBalance",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminBackupRecord": {
+      "title": "AdminBackupRecord",
+      "description": "Normalized individual entity record stored as a native Map inside an admin cloud backup.",
+      "type": "object",
+      "properties": {
+        "recordId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "backupId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": ["user", "deposit", "withdrawal", "beneficiary", "config"]
+        },
+        "payload": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recordId", "backupId", "ownerUid", "kind", "payload", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Miner account document holding profile, balance, and plan state."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/TransactionItem" },
+      "description": "Nested ledger transactions for a specific user."
+    },
+    "/users/{userId}/referrals/{referredUid}": {
+      "schema": { "$ref": "#/entities/ReferralEntry" },
+      "description": "List of referred users under a referrer's account."
+    },
+    "/referralCodes/{code}": {
+      "schema": { "$ref": "#/entities/ReferralCodeLookup" },
+      "description": "Public referral code index for safe referral resolution."
+    },
+    "/plans/{planId}": {
+      "schema": { "$ref": "#/entities/SubscriptionPlan" },
+      "description": "Subscription plans available on the Premium page."
+    },
+    "/withdrawals/{withdrawalId}": {
+      "schema": { "$ref": "#/entities/WithdrawalRequest" },
+      "description": "Admin withdrawal approval queue."
+    },
+    "/paymentProofs/{proofId}": {
+      "schema": { "$ref": "#/entities/PaymentProof" },
+      "description": "Manual and Web3 payment proof verification queue."
+    },
+    "/settings/global": {
+      "schema": { "$ref": "#/entities/GlobalSettings" },
+      "description": "Global mining rates, referral bonuses, and Unity Ads configuration."
+    },
+    "/settings/appearance": {
+      "schema": { "$ref": "#/entities/AppearanceSettings" },
+      "description": "Site branding, logo, banner, and footer settings."
+    },
+    "/settings/paymentGateways": {
+      "schema": { "$ref": "#/entities/PaymentGatewaysSettings" },
+      "description": "Public MetaMask and manual transfer gateway instructions."
+    },
+    "/settings/adminCredentials": {
+      "schema": { "$ref": "#/entities/AdminCredentialsSettings" },
+      "description": "Admin-only private SMTP credentials, API secrets, and revenue metrics."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRoleRecord" },
+      "description": "Trusted administrator role lookup table."
+    },
+    "/adminBackups/{backupId}": {
+      "schema": { "$ref": "#/entities/AdminBackupMeta" },
+      "description": "Admin-only cloud backup snapshot metadata."
+    },
+    "/adminBackups/{backupId}/records/{recordId}": {
+      "schema": { "$ref": "#/entities/AdminBackupRecord" },
+      "description": "Admin-only normalized backup records inside a snapshot."
+    }
+  }
+}

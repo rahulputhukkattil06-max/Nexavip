@@ -1,0 +1,753 @@
+{
+  "users": {
+    "ph_1d65cb85ff859051": {
+      "uid": "ph_1d65cb85ff859051",
+      "uidNumber": "819624",
+      "fullName": "MEMBER934968A5",
+      "email": "918547500542@phone.maharajgames",
+      "country": "+91 (IN)",
+      "mobile": "+918547500542",
+      "normalizedPhone": "918547500542",
+      "passwordCreds": {
+        "salt": "93363c062da125b77afbe4e87504638d",
+        "hash": "3dc3339aa03fa2000ce7466222e2c5eb0675f5959916ad4430a48df44c1163fd3bd2a5c9370d39161d2a00f2e0e6972f1825c215129625d24ebef05e9367f7af"
+      },
+      "balance": 1.65,
+      "wagerRequired": 0,
+      "totalWagered": 99,
+      "firstDepositBonusClaimed": false,
+      "miningSpeed": 1,
+      "planId": "free",
+      "planName": "VIP0",
+      "adFree": false,
+      "planExpiresAt": "",
+      "lastClaimAt": 0,
+      "nextClaimAt": 0,
+      "lastLoginAtMs": 1797504157652,
+      "isOnline": true,
+      "lastAuthEvent": "remember-login",
+      "depositClicksCount": 0,
+      "lastDepositClickMs": 0,
+      "vipExp": 99,
+      "vipLevel": 0,
+      "vipHistory": [
+        {
+          "id": "vexp_1797504101814_ym2m",
+          "title": "Experience Bonus",
+          "subtitle": "Betting EXP (WINGO)",
+          "expChange": 10,
+          "createdAtMs": 1797504101814
+        },
+        {
+          "id": "vexp_1797504093772_mwcz",
+          "title": "Experience Bonus",
+          "subtitle": "Betting EXP (MINES)",
+          "expChange": 9,
+          "createdAtMs": 1797504093772
+        },
+        {
+          "id": "vexp_1797504070622_gpxl",
+          "title": "Experience Bonus",
+          "subtitle": "Betting EXP (WINGO)",
+          "expChange": 40,
+          "createdAtMs": 1797504070622
+        },
+        {
+          "id": "vexp_1797504048848_886y",
+          "title": "Experience Bonus",
+          "subtitle": "Betting EXP (WINGO)",
+          "expChange": 20,
+          "createdAtMs": 1797504048848
+        },
+        {
+          "id": "vexp_1797504036687_keo2",
+          "title": "Experience Bonus",
+          "subtitle": "Betting EXP (COINFLIP)",
+          "expChange": 10,
+          "createdAtMs": 1797504036687
+        },
+        {
+          "id": "vexp_1797504034894_9zzk",
+          "title": "Experience Bonus",
+          "subtitle": "Betting EXP (COINFLIP)",
+          "expChange": 10,
+          "createdAtMs": 1797504034894
+        }
+      ],
+      "inviteSpins": 0,
+      "inviteWheelAmount": 197.46,
+      "inviteWheelCycleStartMs": 1797503905974,
+      "inviteWheelSpinsInCycle": 0,
+      "wheelIntroBoxOpened": false,
+      "attendanceDays": 0,
+      "attendanceLastDate": "",
+      "attendanceClaimedCount": 0,
+      "claimedInviteTiers": [],
+      "claimedMissionIds": [],
+      "dailyDepositAmount": 0,
+      "dailyBetAmount": 99,
+      "statsDateStr": "2026-12-17",
+      "totalApprovedDeposits": 0,
+      "qualifyingInviteDepositsCount": 0,
+      "dailyGiftLastDate": "",
+      "giftClaims": [],
+      "referralCode": "MG819624",
+      "referredBy": "",
+      "referralCount": 0,
+      "referralEarnings": 0,
+      "boostCountToday": 0,
+      "boostLastDate": "",
+      "banned": false,
+      "emailVerified": true,
+      "registrationIpHash": "5f0e2b5e1f4a32996a06d6445678aeb5",
+      "createdAtMs": 1797503905974,
+      "validSubordinatesCount": 0,
+      "points": 0,
+      "claimedPointChests": [],
+      "completedSocialMissions": [],
+      "claimedWeeklyDepositTiers": [],
+      "weeklyDepositAmount": 0,
+      "weeklyDepositWeekKey": "2026-12-17",
+      "weeklyCard": null,
+      "claimedAgentInviteTiers": [],
+      "claimedBettingTasks": [],
+      "betByCategoryToday": {
+        "slots": 29,
+        "lottery": 70
+      },
+      "betByCategoryWeek": {
+        "slots": 29,
+        "lottery": 70
+      },
+      "betWeekKey": "2026-12-17",
+      "dailyLossAmount": 60,
+      "lossReliefLastDate": "",
+      "rebateAccrued": 0.0495,
+      "totalRebateClaimed": 0,
+      "rebateTodayAmount": 0,
+      "wingoWinStreak": 0,
+      "claimedStreakTiers": [],
+      "keralaTickets": [],
+      "apkBonusClaimed": false
+    }
+  },
+  "phoneIndex": {
+    "918547500542": "ph_1d65cb85ff859051"
+  },
+  "referralCodeIndex": {
+    "MG819624": "ph_1d65cb85ff859051"
+  },
+  "transactions": {
+    "ph_1d65cb85ff859051": [
+      {
+        "id": "bet_1797504101814_fv733",
+        "userId": "ph_1d65cb85ff859051",
+        "type": "Game Bet",
+        "amount": -10,
+        "status": "Completed",
+        "description": "WINGO Settled (#5 (Green+Violet, Big))",
+        "walletAddress": "",
+        "txHash": "",
+        "createdAtMs": 1797504101814
+      },
+      {
+        "id": "bet_1797504093772_0ny9z",
+        "userId": "ph_1d65cb85ff859051",
+        "type": "Game Win",
+        "amount": 2.25,
+        "status": "Completed",
+        "description": "MINES (3 Mines · 2 Gems) · Returned ₹11.25",
+        "walletAddress": "",
+        "txHash": "",
+        "createdAtMs": 1797504093772
+      },
+      {
+        "id": "bet_1797504070622_le9sv",
+        "userId": "ph_1d65cb85ff859051",
+        "type": "Game Bet",
+        "amount": -40,
+        "status": "Completed",
+        "description": "WINGO Settled (#7 (Green, Big))",
+        "walletAddress": "",
+        "txHash": "",
+        "createdAtMs": 1797504070622
+      },
+      {
+        "id": "bet_1797504048848_47oo6",
+        "userId": "ph_1d65cb85ff859051",
+        "type": "Game Win",
+        "amount": 40,
+        "status": "Completed",
+        "description": "WINGO Won ₹40 (#8 (Red, Big))",
+        "walletAddress": "",
+        "txHash": "",
+        "createdAtMs": 1797504048848
+      },
+      {
+        "id": "bet_1797504036687_vcrb7",
+        "userId": "ph_1d65cb85ff859051",
+        "type": "Game Win",
+        "amount": 9.4,
+        "status": "Completed",
+        "description": "COINFLIP (Picked Crown) · Returned ₹19.4",
+        "walletAddress": "",
+        "txHash": "",
+        "createdAtMs": 1797504036687
+      },
+      {
+        "id": "bet_1797504034894_z1iev",
+        "userId": "ph_1d65cb85ff859051",
+        "type": "Game Bet",
+        "amount": -10,
+        "status": "Completed",
+        "description": "COINFLIP (Picked Crown) · Lost",
+        "walletAddress": "",
+        "txHash": "",
+        "createdAtMs": 1797504034894
+      },
+      {
+        "id": "reg_1797503905974",
+        "userId": "ph_1d65cb85ff859051",
+        "type": "Signup Bonus",
+        "amount": 30,
+        "status": "Completed",
+        "description": "Welcome Signup Bonus (+₹30)",
+        "walletAddress": "",
+        "txHash": "",
+        "createdAtMs": 1797503905974
+      }
+    ]
+  },
+  "referrals": {
+    "ph_1d65cb85ff859051": []
+  },
+  "beneficiaries": {},
+  "deposits": {},
+  "gameBets": {
+    "ph_1d65cb85ff859051": [
+      {
+        "id": "bet_1797504101814_fv733",
+        "userId": "ph_1d65cb85ff859051",
+        "gameId": "wingo",
+        "periodId": "20261217100001944",
+        "selection": "Num:7",
+        "amount": 10,
+        "multiplier": 0,
+        "payout": 0,
+        "status": "Lost",
+        "createdAtMs": 1797504101814,
+        "resultSummary": "#5 (Green+Violet, Big)"
+      },
+      {
+        "id": "bet_1797504093772_0ny9z",
+        "userId": "ph_1d65cb85ff859051",
+        "gameId": "mines",
+        "periodId": "20261217110010972",
+        "selection": "3 Mines · 2 Gems",
+        "amount": 9,
+        "multiplier": 1.25,
+        "payout": 11.25,
+        "status": "Won",
+        "resultSummary": "Cashed 2 gems @ 1.25x",
+        "createdAtMs": 1797504093772
+      },
+      {
+        "id": "bet_1797504070622_le9sv",
+        "userId": "ph_1d65cb85ff859051",
+        "gameId": "wingo",
+        "periodId": "20261217100001943",
+        "selection": "Size:Small",
+        "amount": 40,
+        "multiplier": 0,
+        "payout": 0,
+        "status": "Lost",
+        "createdAtMs": 1797504070622,
+        "resultSummary": "#7 (Green, Big)"
+      },
+      {
+        "id": "bet_1797504048848_47oo6",
+        "userId": "ph_1d65cb85ff859051",
+        "gameId": "wingo",
+        "periodId": "20261217100001942",
+        "selection": "Size:Big",
+        "amount": 20,
+        "multiplier": 2,
+        "payout": 40,
+        "status": "Won",
+        "createdAtMs": 1797504048848,
+        "resultSummary": "#8 (Red, Big)"
+      },
+      {
+        "id": "bet_1797504036687_vcrb7",
+        "userId": "ph_1d65cb85ff859051",
+        "gameId": "coinflip",
+        "periodId": "20261217114010971",
+        "selection": "Picked Crown",
+        "amount": 10,
+        "multiplier": 1.94,
+        "payout": 19.4,
+        "status": "Won",
+        "resultSummary": "Coin landed on Crown",
+        "createdAtMs": 1797504036687
+      },
+      {
+        "id": "bet_1797504034894_z1iev",
+        "userId": "ph_1d65cb85ff859051",
+        "gameId": "coinflip",
+        "periodId": "20261217114010971",
+        "selection": "Picked Crown",
+        "amount": 10,
+        "multiplier": 0,
+        "payout": 0,
+        "status": "Lost",
+        "resultSummary": "Coin landed on Star",
+        "createdAtMs": 1797504034894
+      }
+    ]
+  },
+  "withdrawals": [],
+  "paymentProofs": [],
+  "authLogs": [
+    {
+      "id": "auth_1797504157652_lft9e",
+      "userId": "ph_1d65cb85ff859051",
+      "uidNumber": "819624",
+      "phoneNumber": "+918547500542",
+      "fullName": "MEMBER934968A5",
+      "event": "remember-login",
+      "timestampMs": 1797504157652,
+      "ipHash": "5f0e2b5e1f4a32996a06d6445678aeb5"
+    },
+    {
+      "id": "auth_1797503905974_ad9oj",
+      "userId": "ph_1d65cb85ff859051",
+      "uidNumber": "819624",
+      "phoneNumber": "+918547500542",
+      "fullName": "MEMBER934968A5",
+      "event": "register",
+      "timestampMs": 1797503905974,
+      "ipHash": "5f0e2b5e1f4a32996a06d6445678aeb5"
+    }
+  ],
+  "registeredIpHashes": [
+    "5f0e2b5e1f4a32996a06d6445678aeb5"
+  ],
+  "paymentConfig": {
+    "upiId": "8129383423@ibl",
+    "upiMerchantName": "Maharaj Games",
+    "usdtTrc20Address": "0xe6583E5874F9A52a4A622F8b28Ba6fFB9E8f79Ec",
+    "usdtRateInr": 86,
+    "supportChannelUrl": "https://t.me/maharajgamessupport",
+    "supportId": "@maharajgamessupport",
+    "officialChannelUrl": "https://t.me/maharajoffical",
+    "officialChannelId": "@maharajoffical",
+    "customDomainUrl": "",
+    "razorpayKeyId": "",
+    "razorpayKeySecret": "",
+    "razorpayWebhookSecret": ""
+  },
+  "giftCodes": [
+    {
+      "code": "MG8SZXVAD4",
+      "amount": 10
+    },
+    {
+      "code": "MG5KMWX8UV",
+      "amount": 18
+    },
+    {
+      "code": "MGKKTDVFRP",
+      "amount": 25
+    },
+    {
+      "code": "MGKJHLY2XB",
+      "amount": 38
+    },
+    {
+      "code": "MGHBTNFB7Z",
+      "amount": 50
+    },
+    {
+      "code": "MGE4AQNC7T",
+      "amount": 88
+    },
+    {
+      "code": "MGAU7JQTTM",
+      "amount": 100
+    },
+    {
+      "code": "MGEZPGX4LF",
+      "amount": 10
+    },
+    {
+      "code": "MGSA385N9E",
+      "amount": 18
+    },
+    {
+      "code": "MGZHLNBWY4",
+      "amount": 25
+    },
+    {
+      "code": "MGE5NK43UH",
+      "amount": 38
+    },
+    {
+      "code": "MGNUJP5TTH",
+      "amount": 50
+    },
+    {
+      "code": "MGC4LHCY52",
+      "amount": 88
+    },
+    {
+      "code": "MGL5BCBUMY",
+      "amount": 100
+    },
+    {
+      "code": "MGUB87294N",
+      "amount": 10
+    },
+    {
+      "code": "MGGHPRHVWG",
+      "amount": 18
+    },
+    {
+      "code": "MGBMAC3FFS",
+      "amount": 25
+    },
+    {
+      "code": "MGYK2UT7CJ",
+      "amount": 38
+    },
+    {
+      "code": "MGYME5Z3V6",
+      "amount": 50
+    },
+    {
+      "code": "MGXJV7ZHNX",
+      "amount": 88
+    },
+    {
+      "code": "MG48DL5CAY",
+      "amount": 100
+    },
+    {
+      "code": "MGPHC982J6",
+      "amount": 10
+    },
+    {
+      "code": "MGH4YVNVWC",
+      "amount": 18
+    },
+    {
+      "code": "MGAN9TGM9C",
+      "amount": 25
+    },
+    {
+      "code": "MGZ5GD7A5D",
+      "amount": 38
+    },
+    {
+      "code": "MG3ES23SAP",
+      "amount": 50
+    },
+    {
+      "code": "MGFU8KXNBH",
+      "amount": 88
+    },
+    {
+      "code": "MGY3CDZ9HG",
+      "amount": 100
+    },
+    {
+      "code": "MGDB8N8LD2",
+      "amount": 10
+    },
+    {
+      "code": "MGJVNCX66D",
+      "amount": 18
+    },
+    {
+      "code": "MGDLCXPSHD",
+      "amount": 25
+    },
+    {
+      "code": "MGTD4H9963",
+      "amount": 38
+    },
+    {
+      "code": "MGLBBGCWFZ",
+      "amount": 50
+    },
+    {
+      "code": "MG6W9FPJWX",
+      "amount": 88
+    },
+    {
+      "code": "MG6G76T49S",
+      "amount": 100
+    },
+    {
+      "code": "MGNJEKFYPU",
+      "amount": 10
+    },
+    {
+      "code": "MGXFA2BD76",
+      "amount": 18
+    },
+    {
+      "code": "MGEQ7BUFPT",
+      "amount": 25
+    },
+    {
+      "code": "MGDHEXBH3C",
+      "amount": 38
+    },
+    {
+      "code": "MGYACBQ7VP",
+      "amount": 50
+    },
+    {
+      "code": "MGNXYQMZD6",
+      "amount": 88
+    },
+    {
+      "code": "MG49HL42LP",
+      "amount": 100
+    },
+    {
+      "code": "MGUH2VHBMX",
+      "amount": 10
+    },
+    {
+      "code": "MGPABMD7J4",
+      "amount": 18
+    },
+    {
+      "code": "MG4Q3J745J",
+      "amount": 25
+    },
+    {
+      "code": "MGPZCR6ZQQ",
+      "amount": 38
+    },
+    {
+      "code": "MGQN4XQHGF",
+      "amount": 50
+    },
+    {
+      "code": "MG8W2KGRZ5",
+      "amount": 88
+    },
+    {
+      "code": "MGKGGYF4NJ",
+      "amount": 100
+    },
+    {
+      "code": "MGJTFZBVCF",
+      "amount": 10
+    },
+    {
+      "code": "MGKRM384V4",
+      "amount": 18
+    },
+    {
+      "code": "MGWGAUEXBD",
+      "amount": 25
+    },
+    {
+      "code": "MGGD5UPQHD",
+      "amount": 38
+    },
+    {
+      "code": "MGKQA8DCL2",
+      "amount": 50
+    },
+    {
+      "code": "MGD5FGB43Y",
+      "amount": 88
+    },
+    {
+      "code": "MGKSPQMWRX",
+      "amount": 100
+    },
+    {
+      "code": "MGJAZHSJRP",
+      "amount": 10
+    },
+    {
+      "code": "MGDQ82TCDY",
+      "amount": 18
+    },
+    {
+      "code": "MG9T9GKPTW",
+      "amount": 25
+    },
+    {
+      "code": "MG9X4DZYUJ",
+      "amount": 38
+    },
+    {
+      "code": "MGU5HK4U7Q",
+      "amount": 50
+    },
+    {
+      "code": "MGBTHA9ACX",
+      "amount": 88
+    },
+    {
+      "code": "MGU4UT9VGS",
+      "amount": 100
+    },
+    {
+      "code": "MGQM8H2CMF",
+      "amount": 10
+    },
+    {
+      "code": "MGK7JGMJPU",
+      "amount": 18
+    },
+    {
+      "code": "MG6MMNTPYX",
+      "amount": 25
+    },
+    {
+      "code": "MGLVUEPWAS",
+      "amount": 38
+    },
+    {
+      "code": "MG7NYNE3Y4",
+      "amount": 50
+    },
+    {
+      "code": "MGM468J98S",
+      "amount": 88
+    },
+    {
+      "code": "MGSPKTV2AN",
+      "amount": 100
+    },
+    {
+      "code": "MGESW4P23C",
+      "amount": 10
+    },
+    {
+      "code": "MGZZ96EGXJ",
+      "amount": 18
+    },
+    {
+      "code": "MG57F8DMFH",
+      "amount": 25
+    },
+    {
+      "code": "MGKVMVY55J",
+      "amount": 38
+    },
+    {
+      "code": "MGXLUXP3SW",
+      "amount": 50
+    },
+    {
+      "code": "MGKSGNU7WY",
+      "amount": 88
+    },
+    {
+      "code": "MG8272XQ7R",
+      "amount": 100
+    },
+    {
+      "code": "MGDP7C7ULK",
+      "amount": 10
+    },
+    {
+      "code": "MG3DFVVK84",
+      "amount": 18
+    },
+    {
+      "code": "MG2CX7RKZ4",
+      "amount": 25
+    },
+    {
+      "code": "MG74Q77R6U",
+      "amount": 38
+    },
+    {
+      "code": "MGAP7RTHH4",
+      "amount": 50
+    },
+    {
+      "code": "MG4U6BE5XD",
+      "amount": 88
+    },
+    {
+      "code": "MGG9B2UFNZ",
+      "amount": 100
+    },
+    {
+      "code": "MGJ96P8GH3",
+      "amount": 10
+    },
+    {
+      "code": "MGSTHG743A",
+      "amount": 18
+    },
+    {
+      "code": "MGMMTH7BDZ",
+      "amount": 25
+    },
+    {
+      "code": "MGRXCA5QBW",
+      "amount": 38
+    },
+    {
+      "code": "MGXG27MBC5",
+      "amount": 50
+    },
+    {
+      "code": "MGWR2XAZ7Q",
+      "amount": 88
+    },
+    {
+      "code": "MGHWA9JHWC",
+      "amount": 100
+    },
+    {
+      "code": "MG5D8VRUVV",
+      "amount": 10
+    },
+    {
+      "code": "MGLM6Z5GXY",
+      "amount": 18
+    },
+    {
+      "code": "MG2ZHKT4PK",
+      "amount": 25
+    },
+    {
+      "code": "MGPQU8Y5QX",
+      "amount": 38
+    },
+    {
+      "code": "MGYHYDY3A6",
+      "amount": 50
+    },
+    {
+      "code": "MGBYA9X3PF",
+      "amount": 88
+    },
+    {
+      "code": "MGP46CGRHH",
+      "amount": 100
+    },
+    {
+      "code": "MG8WF95DJR",
+      "amount": 10
+    },
+    {
+      "code": "MGF5HZBP2Y",
+      "amount": 18
+    }
+  ],
+  "sessionSecret": "fb54a8737c3b6374084d0a89ab7f5ba3d2c961788da99e59c7af7c4e7f76e96a",
+  "adminCreds": null
+}

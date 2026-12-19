@@ -1,0 +1,8 @@
+{
+  "name": "Maharaj Games",
+  "description": "Maharaj Games — Live 24-hour WinGo, K3, 5D, TrxWinGo, Kerala Lotteries, Aviator, Mines, Plinko, Coin Flip, Dice, Limbo, HiLo, SaBa Sports, Invite Wheel, and VIP Club.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
