@@ -7,6 +7,7 @@ import nodemailer from 'nodemailer';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
+import { Pool } from 'pg';
 
 dotenv.config();
 
@@ -35,7 +36,10 @@ const PORT = resolveListenPort();
 const PERIOD_SEED = process.env.GAME_PERIOD_SEED || 'maharaj-24h-period-seed-v1';
 const IP_SALT = process.env.IP_HASH_SALT || 'maharaj-ip-salt-v1';
 
-const DATA_DIR = path.resolve(__dirname, '.data');
+const CUSTOM_DATA_DIR_SET = Boolean((process.env.DATA_DIR || '').trim());
+const DATA_DIR = CUSTOM_DATA_DIR_SET
+  ? path.resolve((process.env.DATA_DIR || '').trim())
+  : path.resolve(__dirname, '.data');
 const STORE_PATH = path.join(DATA_DIR, 'maharaj_store.json');
 const STORE_BACKUP_PATH = path.join(DATA_DIR, 'maharaj_store.backup.json');
 const STORE_LAST_GOOD_PATH = path.join(DATA_DIR, 'maharaj_store.last_good.json');
@@ -366,9 +370,9 @@ const DEFAULT_PAYMENT_CONFIG: StoredPlatformPaymentConfig = {
   supportId: '@maharajgamessupport',
   officialChannelUrl: 'https://t.me/maharajoffical',
   officialChannelId: '@maharajoffical',
-  customDomainUrl: (process.env.CUSTOM_DOMAIN_URL || '').trim().replace(/\/+$/, ''),
-  shortGameUrl: 'https://tinyurl.com/22hgjzvk',
-  shortDashboardUrl: 'https://tinyurl.com/273dbyf9',
+  customDomainUrl: (process.env.CUSTOM_DOMAIN_URL || 'https://maharaj-games.onrender.com').trim().replace(/\/+$/, ''),
+  shortGameUrl: 'https://tinyurl.com/29wvkhdy',
+  shortDashboardUrl: 'https://tinyurl.com/2d24aa5f',
   razorpayKeyId: '',
   razorpayKeySecret: '',
   razorpayWebhookSecret: '',
@@ -435,7 +439,7 @@ const shortLinkCache = new Map<string, string>();
 
 async function shortenExternalUrl(
   longUrl: string,
-  provider: 'isgd' | 'tinyurl' = 'isgd',
+  provider: 'isgd' | 'tinyurl' = 'tinyurl',
   customAlias?: string
 ): Promise<string> {
   const cleanUrl = sanitizeCustomDomainUrl(longUrl);
@@ -945,14 +949,23 @@ function loadStore(): StoreState {
       if (
         !loadedCfg.customDomainUrl ||
         loadedCfg.customDomainUrl === 'https://nexavip.duckdns.org' ||
-        loadedCfg.customDomainUrl === 'https://nexa-vip-347203283905.asia-southeast1.run.app'
+        loadedCfg.customDomainUrl === 'https://nexa-vip-347203283905.asia-southeast1.run.app' ||
+        loadedCfg.customDomainUrl.includes('ais-pre-m3senirv5jfpybiofzqbvz-216541795718.asia-southeast1.run.app')
       ) {
         loadedCfg.customDomainUrl = DEFAULT_PAYMENT_CONFIG.customDomainUrl;
       }
-      if (!loadedCfg.shortGameUrl || loadedCfg.shortGameUrl.includes('is.gd/')) {
+      if (
+        !loadedCfg.shortGameUrl ||
+        loadedCfg.shortGameUrl.includes('is.gd/') ||
+        loadedCfg.shortGameUrl === 'https://tinyurl.com/22hgjzvk'
+      ) {
         loadedCfg.shortGameUrl = DEFAULT_PAYMENT_CONFIG.shortGameUrl;
       }
-      if (!loadedCfg.shortDashboardUrl || loadedCfg.shortDashboardUrl.includes('is.gd/')) {
+      if (
+        !loadedCfg.shortDashboardUrl ||
+        loadedCfg.shortDashboardUrl.includes('is.gd/') ||
+        loadedCfg.shortDashboardUrl === 'https://tinyurl.com/273dbyf9'
+      ) {
         loadedCfg.shortDashboardUrl = DEFAULT_PAYMENT_CONFIG.shortDashboardUrl;
       }
       const rebuiltPhoneIndex: Record<string, string> = {};
@@ -1130,7 +1143,281 @@ function saveStore(reason: string = 'save') {
     console.error('[maharaj_store] saveStore error:', err);
   }
   broadcastAdminUpdate(reason);
+  if (reason !== 'init' && reason !== 'pg_restore') {
+    schedulePostgresSync(reason);
+  }
 }
+
+// ==========================================
+// ZERO-GOOGLE 365-DAY POSTGRESQL PERSISTENCE
+// (Auto-enabled whenever DATABASE_URL is set — Neon, Supabase, Render Postgres, etc.)
+// ==========================================
+const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
+let pgPool: Pool | null = null;
+let pgConnected = false;
+let pgLastSyncAtMs: number | null = null;
+let pgLastError: string | null = null;
+let pgUserCount = 0;
+let pgDailyCount = 0;
+let pgSyncTimer: ReturnType<typeof setTimeout> | null = null;
+let pgSyncInFlight = false;
+let pgPendingReason: string | null = null;
+
+function isLocalDbUrl(url: string): boolean {
+  return /@(?:localhost|127\.0\.0\.1|\:\:1)(?:[:/]|$)/i.test(url);
+}
+
+function getStorageStatus() {
+  return {
+    postgresConfigured: DATABASE_URL.length > 0,
+    postgresConnected: pgConnected,
+    postgresLastSyncAtMs: pgLastSyncAtMs,
+    postgresLastError: pgLastError,
+    postgresDailyCount: pgDailyCount,
+    postgresUserCount: pgUserCount,
+    customDataDir: CUSTOM_DATA_DIR_SET,
+    retentionDays: 365,
+  };
+}
+
+function getStoreCountsForPersistence(s: Partial<StoreState>) {
+  const userCount = s.users && typeof s.users === 'object' ? Object.keys(s.users).length : 0;
+  const depositCount =
+    s.deposits && typeof s.deposits === 'object'
+      ? Object.values(s.deposits).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0)
+      : 0;
+  const withdrawalCount = Array.isArray(s.withdrawals) ? s.withdrawals.length : 0;
+  return { userCount, depositCount, withdrawalCount };
+}
+
+function applyParsedStoreIntoMemory(parsed: Partial<StoreState>) {
+  const users = (parsed.users && typeof parsed.users === 'object' ? parsed.users : {}) as Record<
+    string,
+    StoredPhoneUser
+  >;
+  for (const key of Object.keys(users)) {
+    if (isLegacyOldAccount(users[key])) {
+      delete users[key];
+      continue;
+    }
+    normalizeUserRecord(users[key], users);
+  }
+  const rebuiltPhoneIndex: Record<string, string> = {};
+  const rebuiltRefIndex: Record<string, string> = {};
+  for (const u of Object.values(users)) {
+    if (u.normalizedPhone) rebuiltPhoneIndex[u.normalizedPhone] = u.uid;
+    if (u.referralCode) rebuiltRefIndex[u.referralCode.toUpperCase()] = u.uid;
+  }
+  store.users = users;
+  store.phoneIndex = rebuiltPhoneIndex;
+  store.referralCodeIndex = rebuiltRefIndex;
+  store.transactions = parsed.transactions || {};
+  store.referrals = parsed.referrals || {};
+  store.beneficiaries = parsed.beneficiaries || {};
+  store.deposits = parsed.deposits || {};
+  store.gameBets = parsed.gameBets || {};
+  store.withdrawals = Array.isArray(parsed.withdrawals) ? parsed.withdrawals : [];
+  store.paymentProofs = Array.isArray(parsed.paymentProofs) ? parsed.paymentProofs : [];
+  store.authLogs = Array.isArray(parsed.authLogs) ? prune365Days(parsed.authLogs, 100000) : [];
+  if (parsed.paymentConfig && typeof parsed.paymentConfig === 'object') {
+    const mergedCfg: StoredPlatformPaymentConfig = {
+      ...DEFAULT_PAYMENT_CONFIG,
+      ...parsed.paymentConfig,
+    };
+    if (
+      !mergedCfg.shortGameUrl ||
+      mergedCfg.shortGameUrl.includes('is.gd/') ||
+      mergedCfg.shortGameUrl === 'https://tinyurl.com/22hgjzvk'
+    ) {
+      mergedCfg.shortGameUrl = DEFAULT_PAYMENT_CONFIG.shortGameUrl;
+    }
+    if (
+      !mergedCfg.shortDashboardUrl ||
+      mergedCfg.shortDashboardUrl.includes('is.gd/') ||
+      mergedCfg.shortDashboardUrl === 'https://tinyurl.com/273dbyf9'
+    ) {
+      mergedCfg.shortDashboardUrl = DEFAULT_PAYMENT_CONFIG.shortDashboardUrl;
+    }
+    if (
+      !mergedCfg.customDomainUrl ||
+      mergedCfg.customDomainUrl.includes('ais-pre-m3senirv5jfpybiofzqbvz-216541795718.asia-southeast1.run.app')
+    ) {
+      mergedCfg.customDomainUrl = DEFAULT_PAYMENT_CONFIG.customDomainUrl;
+    }
+    store.paymentConfig = mergedCfg;
+  }
+  store.giftCodes = seed100GiftCodes(Array.isArray(parsed.giftCodes) ? parsed.giftCodes : []);
+  store.deletedUserUids = Array.isArray(parsed.deletedUserUids)
+    ? parsed.deletedUserUids.filter((id): id is string => typeof id === 'string' && id.length > 0).slice(0, 5000)
+    : [];
+  if (typeof parsed.sessionSecret === 'string' && parsed.sessionSecret.length >= 16) {
+    store.sessionSecret = parsed.sessionSecret;
+  }
+  if (parsed.adminCreds) {
+    store.adminCreds = parsed.adminCreds;
+    claimedAdminCreds = parsed.adminCreds;
+  }
+  registeredIpHashes.clear();
+  for (const h of Array.isArray(parsed.registeredIpHashes) ? parsed.registeredIpHashes : []) {
+    if (typeof h === 'string' && h) registeredIpHashes.add(h);
+  }
+  store.registeredIpHashes = Array.from(registeredIpHashes);
+}
+
+async function flushPostgresSync(reason: string = 'save'): Promise<boolean> {
+  if (!pgPool || !pgConnected) return false;
+  if (pgSyncInFlight) {
+    pgPendingReason = reason;
+    return false;
+  }
+  pgSyncInFlight = true;
+  try {
+    store.registeredIpHashes = Array.from(registeredIpHashes);
+    const counts = getStoreCountsForPersistence(store);
+    const allowShrink = reason === 'reset' || reason === 'admin_delete' || reason === 'force';
+
+    if (!allowShrink) {
+      const cur = await pgPool.query(
+        'SELECT user_count, deposit_count, withdrawal_count FROM maharaj_store_state WHERE id = $1',
+        ['live']
+      );
+      if (cur.rows.length > 0) {
+        const dbUsers = Number(cur.rows[0].user_count || 0);
+        const dbDeps = Number(cur.rows[0].deposit_count || 0);
+        const dbWds = Number(cur.rows[0].withdrawal_count || 0);
+        if (
+          counts.userCount < dbUsers ||
+          counts.depositCount < dbDeps ||
+          counts.withdrawalCount < dbWds
+        ) {
+          pgLastError = `Protected DB backup: DB has ${dbUsers} members / ${dbDeps} deposits / ${dbWds} withdrawals, local has ${counts.userCount} / ${counts.depositCount} / ${counts.withdrawalCount}.`;
+          console.warn('[maharaj_pg]', pgLastError);
+          return false;
+        }
+      }
+    }
+
+    const payloadJson = JSON.stringify(store);
+    const dayKey = getIstDateStr(Date.now());
+    await pgPool.query(
+      `INSERT INTO maharaj_store_state (id, payload, user_count, deposit_count, withdrawal_count, updated_at)
+       VALUES ($1, $2::jsonb, $3, $4, $5, NOW())
+       ON CONFLICT (id) DO UPDATE SET
+         payload = EXCLUDED.payload,
+         user_count = EXCLUDED.user_count,
+         deposit_count = EXCLUDED.deposit_count,
+         withdrawal_count = EXCLUDED.withdrawal_count,
+         updated_at = NOW()`,
+      ['live', payloadJson, counts.userCount, counts.depositCount, counts.withdrawalCount]
+    );
+    await pgPool.query(
+      `INSERT INTO maharaj_store_daily_snapshots (day_key, payload, user_count, deposit_count, withdrawal_count, saved_at)
+       VALUES ($1, $2::jsonb, $3, $4, $5, NOW())
+       ON CONFLICT (day_key) DO UPDATE SET
+         payload = EXCLUDED.payload,
+         user_count = EXCLUDED.user_count,
+         deposit_count = EXCLUDED.deposit_count,
+         withdrawal_count = EXCLUDED.withdrawal_count,
+         saved_at = NOW()`,
+      [dayKey, payloadJson, counts.userCount, counts.depositCount, counts.withdrawalCount]
+    );
+    await pgPool.query(
+      `DELETE FROM maharaj_store_daily_snapshots WHERE saved_at < NOW() - INTERVAL '365 days'`
+    );
+    const countRes = await pgPool.query('SELECT COUNT(*)::int AS cnt FROM maharaj_store_daily_snapshots');
+    pgDailyCount = Number(countRes.rows[0]?.cnt || 0);
+    pgUserCount = counts.userCount;
+    pgLastSyncAtMs = Date.now();
+    pgLastError = null;
+    return true;
+  } catch (err) {
+    pgLastError = err instanceof Error ? err.message : 'PostgreSQL sync error.';
+    console.error('[maharaj_pg] sync error:', pgLastError);
+    return false;
+  } finally {
+    pgSyncInFlight = false;
+    if (pgPendingReason) {
+      const next = pgPendingReason;
+      pgPendingReason = null;
+      schedulePostgresSync(next);
+    }
+  }
+}
+
+function schedulePostgresSync(reason: string = 'save') {
+  if (!pgPool || !pgConnected) return;
+  if (reason === 'reset' || reason === 'admin_delete' || reason === 'restore' || reason === 'force') {
+    if (pgSyncTimer) {
+      clearTimeout(pgSyncTimer);
+      pgSyncTimer = null;
+    }
+    void flushPostgresSync(reason);
+    return;
+  }
+  if (pgSyncTimer) return;
+  pgSyncTimer = setTimeout(() => {
+    pgSyncTimer = null;
+    void flushPostgresSync(reason);
+  }, 400);
+}
+
+async function initPostgresAndRestore(): Promise<void> {
+  if (!DATABASE_URL) return;
+  try {
+    pgPool = new Pool({
+      connectionString: DATABASE_URL,
+      ssl: isLocalDbUrl(DATABASE_URL) ? undefined : { rejectUnauthorized: false },
+      max: 5,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000,
+    });
+    await pgPool.query(`
+      CREATE TABLE IF NOT EXISTS maharaj_store_state (
+        id TEXT PRIMARY KEY,
+        payload JSONB NOT NULL,
+        user_count INTEGER NOT NULL DEFAULT 0,
+        deposit_count INTEGER NOT NULL DEFAULT 0,
+        withdrawal_count INTEGER NOT NULL DEFAULT 0,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE TABLE IF NOT EXISTS maharaj_store_daily_snapshots (
+        day_key TEXT PRIMARY KEY,
+        payload JSONB NOT NULL,
+        user_count INTEGER NOT NULL DEFAULT 0,
+        deposit_count INTEGER NOT NULL DEFAULT 0,
+        withdrawal_count INTEGER NOT NULL DEFAULT 0,
+        saved_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+    pgConnected = true;
+    const res = await pgPool.query('SELECT payload, user_count FROM maharaj_store_state WHERE id = $1', ['live']);
+    const countRes = await pgPool.query('SELECT COUNT(*)::int AS cnt FROM maharaj_store_daily_snapshots');
+    pgDailyCount = Number(countRes.rows[0]?.cnt || 0);
+
+    if (res.rows.length > 0 && res.rows[0].payload && typeof res.rows[0].payload === 'object') {
+      const dbStore = res.rows[0].payload as Partial<StoreState>;
+      const dbScore = scoreStoreCandidate(dbStore);
+      const localScore = scoreStoreCandidate(store);
+      if (dbScore >= localScore && dbScore > 0) {
+        applyParsedStoreIntoMemory(dbStore);
+        saveStore('pg_restore');
+        const c = getStoreCountsForPersistence(store);
+        pgUserCount = c.userCount;
+        pgLastSyncAtMs = Date.now();
+        pgLastError = null;
+        console.log(`[maharaj_pg] Auto-restored ${c.userCount} users / ${c.depositCount} deposits / ${c.withdrawalCount} withdrawals from PostgreSQL.`);
+        return;
+      }
+    }
+    await flushPostgresSync('force');
+    console.log('[maharaj_pg] Connected & seeded PostgreSQL 365-day backup.');
+  } catch (err) {
+    pgConnected = false;
+    pgLastError = err instanceof Error ? err.message : 'Unable to connect to DATABASE_URL.';
+    console.error('[maharaj_pg] startup error:', pgLastError);
+  }
+}
+
 saveStore('init');
 
 let claimedAdminCreds: CredentialHash | null = store.adminCreds || null;
@@ -1650,6 +1937,7 @@ function getClientIpHash(req: express.Request): string {
 }
 
 async function startServer() {
+  await initPostgresAndRestore();
   const app = express();
   app.set('trust proxy', true);
   app.use(
@@ -1662,7 +1950,7 @@ async function startServer() {
   );
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'Maharaj Games API' });
+    res.json({ ok: true, service: 'Maharaj Games API', persistentDb: pgConnected });
   });
 
   app.get('/api/payment-config', (_req, res) => {
@@ -1690,13 +1978,14 @@ async function startServer() {
       const hostAllowed =
         targetHost === reqHost ||
         (configuredHost && targetHost === configuredHost) ||
-        targetHost.endsWith('.run.app');
+        targetHost.endsWith('.run.app') ||
+        targetHost.endsWith('.onrender.com');
       if (!hostAllowed) {
         return res.status(400).json({ error: 'Short links can only point to your Maharaj Games domain.' });
       }
       const shortUrl = await shortenExternalUrl(
         cleanTarget,
-        provider === 'tinyurl' ? 'tinyurl' : 'isgd'
+        provider === 'isgd' ? 'isgd' : 'tinyurl'
       );
       return res.json({ ok: true, shortUrl });
     } catch (err) {
@@ -5060,7 +5349,273 @@ async function startServer() {
         dailyRecords,
         memberRecords,
       },
+      storageStatus: getStorageStatus(),
     });
+  });
+
+  app.get('/api/admin/storage-status', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ error: 'Unauthorized admin session.' });
+    }
+    let dailySnapshots: Array<{
+      dayKey: string;
+      userCount: number;
+      depositCount: number;
+      withdrawalCount: number;
+      savedAtMs: number;
+    }> = [];
+    if (pgPool && pgConnected) {
+      try {
+        const dRes = await pgPool.query(
+          `SELECT day_key, user_count, deposit_count, withdrawal_count, EXTRACT(EPOCH FROM saved_at) * 1000 AS saved_ms
+           FROM maharaj_store_daily_snapshots
+           ORDER BY day_key DESC
+           LIMIT 365`
+        );
+        dailySnapshots = dRes.rows.map((r) => ({
+          dayKey: String(r.day_key),
+          userCount: Number(r.user_count || 0),
+          depositCount: Number(r.deposit_count || 0),
+          withdrawalCount: Number(r.withdrawal_count || 0),
+          savedAtMs: Math.round(Number(r.saved_ms || 0)),
+        }));
+        pgDailyCount = dailySnapshots.length;
+      } catch {
+        // Keep cached count
+      }
+    }
+    return res.json({
+      ok: true,
+      storageStatus: getStorageStatus(),
+      dailySnapshots,
+    });
+  });
+
+  app.get('/api/admin/wingo-tracker', (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ error: 'Unauthorized admin session.' });
+    }
+    const nowMs = Date.now();
+    const parts = get24hParts(nowMs);
+    const slotMs = 60 * 1000;
+    const currentSlotIdx = Math.floor(parts.elapsedSecondsDay / 60);
+    const currentEndMs = parts.dayStartMs + (currentSlotIdx + 1) * slotMs;
+    const curInfo = getPeriodInfo('wingo', 1, nowMs);
+    const curEndParts = get24hParts(currentEndMs);
+    const curRes = generateDeterministicResult('wingo', curInfo.periodId, curEndParts.clock24h) as {
+      periodId: string;
+      endTime24h: string;
+      number: number;
+      color: string;
+      primaryColor: 'Green' | 'Red';
+      hasViolet: boolean;
+      size: 'Big' | 'Small';
+    };
+
+    const currentPeriod = {
+      ...curRes,
+      periodIndex: curInfo.periodIndex,
+      endMs: currentEndMs,
+      secondsRemaining: Math.max(1, Math.ceil((currentEndMs - nowMs) / 1000)),
+      isLocked: Math.ceil((currentEndMs - nowMs) / 1000) <= 10,
+    };
+
+    const upcomingPeriods = [];
+    for (let step = 1; step <= 15; step++) {
+      const targetEndMs = currentEndMs + step * slotMs;
+      const sampleMs = targetEndMs - 1000;
+      const pInfo = getPeriodInfo('wingo', 1, sampleMs);
+      const endParts = get24hParts(targetEndMs);
+      const r = generateDeterministicResult('wingo', pInfo.periodId, endParts.clock24h) as {
+        periodId: string;
+        endTime24h: string;
+        number: number;
+        color: string;
+        primaryColor: 'Green' | 'Red';
+        hasViolet: boolean;
+        size: 'Big' | 'Small';
+      };
+      upcomingPeriods.push({
+        ...r,
+        periodIndex: pInfo.periodIndex,
+        endMs: targetEndMs,
+        startsInSeconds: Math.max(0, Math.ceil((targetEndMs - slotMs - nowMs) / 1000)),
+      });
+    }
+
+    const recentHistory = getLast10History('wingo', 1, nowMs, 30) as Array<{
+      periodId: string;
+      endTime24h: string;
+      number: number;
+      color: string;
+      primaryColor: 'Green' | 'Red';
+      hasViolet: boolean;
+      size: 'Big' | 'Small';
+    }>;
+
+    const digitCounts = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    let greenCount = 0;
+    let redCount = 0;
+    let violetCount = 0;
+    let bigCount = 0;
+    let smallCount = 0;
+    for (const h of recentHistory) {
+      if (h.number >= 0 && h.number <= 9) digitCounts[h.number]++;
+      if (h.primaryColor === 'Green') greenCount++;
+      else redCount++;
+      if (h.hasViolet) violetCount++;
+      if (h.size === 'Big') bigCount++;
+      else smallCount++;
+    }
+
+    // Collect real WinGo 1-Min player bets from last 60 minutes (period code 10001)
+    const cutoffMs = nowMs - 60 * 60 * 1000;
+    const liveBets: Array<{
+      id: string;
+      userId: string;
+      uidNumber: string;
+      userName: string;
+      mobile: string;
+      periodId: string;
+      selection: string;
+      amount: number;
+      status: 'Pending' | 'Won' | 'Lost';
+      payout: number;
+      projectedPayout: number;
+      projectedWin: boolean;
+      createdAtMs: number;
+    }> = [];
+
+    const bySelection = {
+      Green: 0,
+      Red: 0,
+      Violet: 0,
+      Big: 0,
+      Small: 0,
+      Numbers: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    };
+    let currentBetCount = 0;
+    let currentTotalStake = 0;
+    let currentProjectedPayout = 0;
+
+    for (const [uid, bets] of Object.entries(store.gameBets || {})) {
+      if (!Array.isArray(bets)) continue;
+      const u = store.users[uid];
+      for (const bet of bets) {
+        if (!bet || bet.gameId !== 'wingo') continue;
+        const pid = String(bet.periodId || '');
+        if (pid.slice(8, 13) !== '10001') continue;
+        const isCurrent = pid === currentPeriod.periodId;
+        if (!isCurrent && Number(bet.createdAtMs || 0) < cutoffMs) continue;
+        const ev = evaluateBetPayout('wingo', pid, String(bet.selection || ''), Number(bet.amount || 0));
+        liveBets.push({
+          id: bet.id,
+          userId: uid,
+          uidNumber: u?.uidNumber || uid,
+          userName: u?.fullName || 'Member',
+          mobile: u?.mobile || '',
+          periodId: pid,
+          selection: String(bet.selection || ''),
+          amount: Number(bet.amount || 0),
+          status: bet.status,
+          payout: Number(bet.payout || 0),
+          projectedPayout: ev.payout,
+          projectedWin: ev.won,
+          createdAtMs: Number(bet.createdAtMs || 0),
+        });
+        if (isCurrent) {
+          currentBetCount++;
+          const amt = Number(bet.amount || 0);
+          currentTotalStake += amt;
+          currentProjectedPayout += ev.payout;
+          if (bet.selection === 'Color:Green') bySelection.Green += amt;
+          else if (bet.selection === 'Color:Red') bySelection.Red += amt;
+          else if (bet.selection === 'Color:Violet') bySelection.Violet += amt;
+          else if (bet.selection === 'Size:Big') bySelection.Big += amt;
+          else if (bet.selection === 'Size:Small') bySelection.Small += amt;
+          else if (bet.selection.startsWith('Num:')) {
+            const d = Number(bet.selection.slice(4));
+            if (Number.isInteger(d) && d >= 0 && d <= 9) bySelection.Numbers[d] += amt;
+          }
+        }
+      }
+    }
+    liveBets.sort((a, b) => b.createdAtMs - a.createdAtMs);
+
+    return res.json({
+      ok: true,
+      serverNowMs: nowMs,
+      currentPeriod,
+      upcomingPeriods,
+      recentHistory,
+      liveBets: liveBets.slice(0, 150),
+      currentExposure: {
+        totalBetCount: currentBetCount,
+        totalStake: Number(currentTotalStake.toFixed(2)),
+        projectedPayout: Number(currentProjectedPayout.toFixed(2)),
+        ownerNet: Number((currentTotalStake - currentProjectedPayout).toFixed(2)),
+        bySelection,
+      },
+      recentStats: {
+        sampleCount: recentHistory.length,
+        greenCount,
+        redCount,
+        violetCount,
+        bigCount,
+        smallCount,
+        digitCounts,
+      },
+    });
+  });
+
+  app.post('/api/admin/postgres-sync', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ error: 'Unauthorized admin session.' });
+    }
+    if (!pgPool || !pgConnected) {
+      return res.status(400).json({
+        error: 'DATABASE_URL is not connected on this server yet. Add a free Neon/Supabase/Render PostgreSQL DATABASE_URL environment variable.',
+      });
+    }
+    const ok = await flushPostgresSync('force');
+    if (!ok) {
+      return res.status(500).json({ error: pgLastError || 'PostgreSQL save failed.' });
+    }
+    return res.json({ ok: true, storageStatus: getStorageStatus() });
+  });
+
+  app.post('/api/admin/postgres-restore', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ error: 'Unauthorized admin session.' });
+    }
+    if (!pgPool || !pgConnected) {
+      return res.status(400).json({ error: 'DATABASE_URL is not connected on this server.' });
+    }
+    const { dayKey } = (req.body || {}) as { dayKey?: string };
+    try {
+      const qRes = dayKey && /^\d{4}-\d{2}-\d{2}$/.test(dayKey)
+        ? await pgPool.query('SELECT payload FROM maharaj_store_daily_snapshots WHERE day_key = $1', [dayKey])
+        : await pgPool.query('SELECT payload FROM maharaj_store_state WHERE id = $1', ['live']);
+      if (qRes.rows.length === 0 || !qRes.rows[0].payload) {
+        return res.status(404).json({ error: 'No saved PostgreSQL snapshot found for that date.' });
+      }
+      applyParsedStoreIntoMemory(qRes.rows[0].payload as Partial<StoreState>);
+      saveStore('pg_restore');
+      const c = getStoreCountsForPersistence(store);
+      pgUserCount = c.userCount;
+      pgLastSyncAtMs = Date.now();
+      return res.json({
+        ok: true,
+        restoredUsers: c.userCount,
+        restoredDeposits: c.depositCount,
+        restoredWithdrawals: c.withdrawalCount,
+        storageStatus: getStorageStatus(),
+      });
+    } catch (err) {
+      return res.status(500).json({
+        error: err instanceof Error ? err.message : 'PostgreSQL restore failed.',
+      });
+    }
   });
 
   app.get('/api/admin/member-detail/:uid', (req, res) => {
@@ -5376,7 +5931,7 @@ async function startServer() {
 
     const fallbackOrigin =
       sanitizeCustomDomainUrl(store.paymentConfig.customDomainUrl) ||
-      'https://ais-pre-m3senirv5jfpybiofzqbvz-216541795718.asia-southeast1.run.app';
+      'https://maharaj-games.onrender.com';
     const targetGame = sanitizeCustomDomainUrl(gameUrl) || fallbackOrigin;
     const targetDash =
       sanitizeCustomDomainUrl(dashboardUrl) || `${targetGame.replace(/\/+$/, '')}/maharaj-dashboard`;
@@ -5390,7 +5945,7 @@ async function startServer() {
     }
 
     try {
-      const mode: 'isgd' | 'tinyurl' = provider === 'tinyurl' ? 'tinyurl' : 'isgd';
+      const mode: 'isgd' | 'tinyurl' = provider === 'isgd' ? 'isgd' : 'tinyurl';
       const shortGameUrl = await shortenExternalUrl(targetGame, mode, cleanAlias || undefined);
       const shortDashboardUrl = await shortenExternalUrl(
         targetDash,
@@ -5683,6 +6238,26 @@ async function startServer() {
             (incomingTouchMs === existingTouchMs &&
               (incomingUser.totalApprovedDeposits || 0) > (existing.totalApprovedDeposits || 0));
           const merged = keepIncoming ? { ...existing, ...incomingUser } : { ...incomingUser, ...existing };
+          // Never allow an empty field to erase a member's phone number or identity details during merge
+          const keepNonEmpty = (a?: string, b?: string) =>
+            (a && a.trim()) ? a : (b && b.trim()) ? b : (a || b || '');
+          merged.mobile = keepNonEmpty(merged.mobile, keepIncoming ? existing.mobile : incomingUser.mobile);
+          merged.normalizedPhone = keepNonEmpty(
+            merged.normalizedPhone,
+            keepIncoming ? existing.normalizedPhone : incomingUser.normalizedPhone
+          );
+          merged.email = keepNonEmpty(merged.email, keepIncoming ? existing.email : incomingUser.email);
+          merged.country = keepNonEmpty(merged.country, keepIncoming ? existing.country : incomingUser.country);
+          merged.fullName = keepNonEmpty(merged.fullName, keepIncoming ? existing.fullName : incomingUser.fullName);
+          merged.uidNumber = keepNonEmpty(merged.uidNumber, keepIncoming ? existing.uidNumber : incomingUser.uidNumber);
+          merged.referralCode = keepNonEmpty(
+            merged.referralCode,
+            keepIncoming ? existing.referralCode : incomingUser.referralCode
+          );
+          merged.referredBy = keepNonEmpty(
+            merged.referredBy,
+            keepIncoming ? existing.referredBy : incomingUser.referredBy
+          );
           merged.totalApprovedDeposits = Math.max(
             Number(existing.totalApprovedDeposits || 0),
             Number(incomingUser.totalApprovedDeposits || 0)
@@ -5859,15 +6434,34 @@ async function startServer() {
       }
       if (cfg.supportChannelUrl) store.paymentConfig.supportChannelUrl = cfg.supportChannelUrl;
       if (cfg.supportId) store.paymentConfig.supportId = cfg.supportId;
+      if (cfg.officialChannelUrl) store.paymentConfig.officialChannelUrl = cfg.officialChannelUrl;
+      if (cfg.officialChannelId) store.paymentConfig.officialChannelId = cfg.officialChannelId;
       if (typeof cfg.customDomainUrl === 'string') {
         const cleanDomain = sanitizeCustomDomainUrl(cfg.customDomainUrl);
         if (
           cleanDomain &&
           cleanDomain !== 'https://nexavip.duckdns.org' &&
-          cleanDomain !== 'https://nexa-vip-347203283905.asia-southeast1.run.app'
+          cleanDomain !== 'https://nexa-vip-347203283905.asia-southeast1.run.app' &&
+          !cleanDomain.includes('ais-pre-m3senirv5jfpybiofzqbvz-216541795718.asia-southeast1.run.app')
         ) {
           store.paymentConfig.customDomainUrl = cleanDomain;
         }
+      }
+      if (
+        typeof cfg.shortGameUrl === 'string' &&
+        cfg.shortGameUrl.trim() &&
+        !cfg.shortGameUrl.includes('is.gd/') &&
+        cfg.shortGameUrl !== 'https://tinyurl.com/22hgjzvk'
+      ) {
+        store.paymentConfig.shortGameUrl = cfg.shortGameUrl.trim();
+      }
+      if (
+        typeof cfg.shortDashboardUrl === 'string' &&
+        cfg.shortDashboardUrl.trim() &&
+        !cfg.shortDashboardUrl.includes('is.gd/') &&
+        cfg.shortDashboardUrl !== 'https://tinyurl.com/273dbyf9'
+      ) {
+        store.paymentConfig.shortDashboardUrl = cfg.shortDashboardUrl.trim();
       }
     }
 
@@ -5892,13 +6486,14 @@ async function startServer() {
       if (u.referralCode) store.referralCodeIndex[u.referralCode.toUpperCase()] = u.uid;
     }
 
-    saveStore();
+    saveStore('restore');
     const totalDeposits = Object.values(store.deposits).reduce((acc, arr) => acc + arr.length, 0);
     return res.json({
       ok: true,
       restoredUsers: Object.keys(store.users).length,
       restoredDeposits: totalDeposits,
       restoredWithdrawals: store.withdrawals.length,
+      storageStatus: getStorageStatus(),
     });
   });
 
@@ -5913,6 +6508,8 @@ async function startServer() {
       envControlled: envPasscode.length > 0,
       needsSetup: envPasscode.length === 0 && claimedAdminCreds === null,
       authenticated: isAuthed,
+      databaseConfigured: DATABASE_URL.length > 0,
+      databaseConnected: pgConnected,
     });
   });
 
@@ -6063,9 +6660,43 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Maharaj Games server running on http://0.0.0.0:${PORT}`);
   });
+
+  // Periodic safety flush to PostgreSQL (recovers from any transient network blip)
+  const pgHeartbeatTimer = setInterval(() => {
+    if (pgPool && pgConnected) {
+      void flushPostgresSync('heartbeat');
+    }
+  }, 5 * 60 * 1000);
+  pgHeartbeatTimer.unref();
+
+  // Graceful shutdown: flush any pending writes before Render/Cloud Run stops the container
+  let shuttingDown = false;
+  const handleShutdown = async (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    clearInterval(pgHeartbeatTimer);
+    if (pgSyncTimer) {
+      clearTimeout(pgSyncTimer);
+      pgSyncTimer = null;
+    }
+    try {
+      saveStore('shutdown');
+      if (pgPool && pgConnected) {
+        await flushPostgresSync('shutdown');
+        await pgPool.end().catch(() => undefined);
+      }
+    } catch (err) {
+      console.error(`[maharaj_shutdown] ${signal} flush error:`, err);
+    } finally {
+      server.close(() => process.exit(0));
+      setTimeout(() => process.exit(0), 4000).unref();
+    }
+  };
+  process.on('SIGTERM', () => void handleShutdown('SIGTERM'));
+  process.on('SIGINT', () => void handleShutdown('SIGINT'));
 }
 
 startServer();

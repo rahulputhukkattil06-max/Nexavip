@@ -437,8 +437,39 @@ function MaharajGamesApp() {
   }, [activePage, loadPhoneUserData, phoneToken]);
 
   useEffect(() => {
-    const onRouteChange = () => {
-      setActivePage(getInitialRouteFromLocation());
+    const initialState = window.history.state as {
+      maharajPage?: AppPage;
+      maharajGame?: { kind: 'lottery'; id: PredictionGameId } | { kind: 'mini'; id: MiniGameId; keralaDraw?: string } | null;
+      maharajAdminInternal?: boolean;
+    } | null;
+    if (!initialState || !initialState.maharajPage) {
+      const initPage = getInitialRouteFromLocation();
+      window.history.replaceState(
+        { maharajPage: initPage, maharajGame: null },
+        '',
+        `${window.location.pathname}${window.location.search}${window.location.hash}`
+      );
+    }
+
+    const onRouteChange = (ev: Event) => {
+      const st = (ev as PopStateEvent).state as {
+        maharajPage?: AppPage;
+        maharajGame?: { kind: 'lottery'; id: PredictionGameId } | { kind: 'mini'; id: MiniGameId; keralaDraw?: string } | null;
+        maharajAdminInternal?: boolean;
+      } | null;
+      if (st?.maharajAdminInternal) {
+        setActivePage('admin');
+        setActiveGame(null);
+        return;
+      }
+      if (st && typeof st.maharajPage === 'string') {
+        setActivePage(st.maharajPage);
+        setActiveGame(st.maharajGame ?? null);
+        setMobileMenuOpen(false);
+      } else {
+        setActivePage(getInitialRouteFromLocation());
+        setActiveGame(null);
+      }
       const nextInvite = getInviteParamsFromLocation();
       if (nextInvite.ref || nextInvite.uid) {
         setInviteParams(nextInvite);
@@ -456,12 +487,41 @@ function MaharajGamesApp() {
     setActiveGame(null);
     setActivePage(page);
     setMobileMenuOpen(false);
-    const targetUrl = page === 'admin' ? '/maharaj-dashboard' : '/';
     const currentFull = `${window.location.pathname}${window.location.search}`;
-    if (currentFull !== targetUrl) {
-      window.history.pushState({}, '', targetUrl);
+    const targetUrl =
+      page === 'admin'
+        ? '/maharaj-dashboard'
+        : window.location.pathname.toLowerCase().startsWith('/maharaj-dashboard') ||
+          window.location.pathname.toLowerCase().startsWith('/owner') ||
+          window.location.pathname.toLowerCase().startsWith('/admin')
+        ? '/'
+        : currentFull || '/';
+    const prevState = window.history.state as { maharajPage?: AppPage; maharajGame?: unknown } | null;
+    if (prevState?.maharajPage !== page || prevState?.maharajGame !== null || currentFull !== targetUrl) {
+      window.history.pushState({ maharajPage: page, maharajGame: null }, '', targetUrl);
     }
   }, []);
+
+  const handleSelectGame = useCallback(
+    (
+      game:
+        | { kind: 'lottery'; id: PredictionGameId }
+        | { kind: 'mini'; id: MiniGameId; keralaDraw?: string }
+        | null
+    ) => {
+      setActiveGame(game);
+      const currentFull = `${window.location.pathname}${window.location.search}`;
+      if (game) {
+        window.history.pushState({ maharajPage: 'home', maharajGame: game }, '', currentFull || '/');
+      } else {
+        const st = window.history.state as { maharajGame?: unknown } | null;
+        if (st?.maharajGame) {
+          window.history.replaceState({ maharajPage: 'home', maharajGame: null }, '', currentFull || '/');
+        }
+      }
+    },
+    []
+  );
 
   const navigateWalletTab = useCallback(
     (tab: 'deposit' | 'withdraw' | 'ledger') => {
@@ -798,7 +858,7 @@ function MaharajGamesApp() {
                 gameBets={gameBets}
                 language={language}
                 activeGame={activeGame}
-                onSelectGame={setActiveGame}
+                onSelectGame={handleSelectGame}
                 onUserUpdated={handleUserPartialUpdate}
                 onGameBetsUpdated={setGameBets}
                 onSyncAccount={refreshAccount}

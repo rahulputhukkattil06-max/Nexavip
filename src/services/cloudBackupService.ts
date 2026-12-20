@@ -294,9 +294,9 @@ export async function syncSnapshotToFirestore(
     payload: stripUndefinedDeep({
       configType: 'platform',
       paymentConfig: snapshot.paymentConfig || {},
-      giftCodes: (snapshot.giftCodes || []).slice(0, 200),
+      giftCodes: (snapshot.giftCodes || []).slice(0, 400),
       deletedUserUids: (snapshot.deletedUserUids || []).slice(-2000),
-      registeredIpHashes: (snapshot.registeredIpHashes || []).slice(0, 1000),
+      registeredIpHashes: (snapshot.registeredIpHashes || []).slice(0, 2000),
       ...(typeof snapshot.sessionSecret === 'string' && snapshot.sessionSecret
         ? { sessionSecret: snapshot.sessionSecret }
         : {}),

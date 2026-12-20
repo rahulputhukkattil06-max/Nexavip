@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity,
   ArrowDownToLine,
+  ArrowLeft,
   ArrowUpFromLine,
   Ban,
   Bell,
@@ -25,6 +26,7 @@ import {
   Search,
   ShieldAlert,
   Sparkles,
+  Target,
   Trash2,
   Upload,
   Users,
@@ -60,6 +62,13 @@ import {
   syncSnapshotToFirestore,
 } from '../services/cloudBackupService';
 import {
+  clearLocalVault,
+  getLocalVaultMeta,
+  loadSnapshotFromLocalVault,
+  LocalVaultSummary,
+  saveSnapshotToLocalVault,
+} from '../services/localVaultService';
+import {
   buildCloudflareWorkerProxyCode,
   buildReferralUrl,
   copyToClipboard,
@@ -67,12 +76,13 @@ import {
   resolveOwnerDashboardUrl,
   resolvePublicAppOrigin,
 } from '../utils/appDomain';
+import { WinGoTrackerTab } from './WinGoTrackerTab';
 
 interface AdminPageProps {
   onReloadPublicData: () => Promise<void>;
 }
 
-type AdminTab = 'overview' | 'history365' | 'members' | 'auth' | 'deposits' | 'withdrawals' | 'gifts' | 'receivers';
+type AdminTab = 'overview' | 'wingo' | 'history365' | 'members' | 'auth' | 'deposits' | 'withdrawals' | 'gifts' | 'receivers';
 
 const ADMIN_TOKEN_STORAGE_KEY = 'maharaj_admin_token';
 
@@ -118,6 +128,8 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
     loading: boolean;
     needsSetup: boolean;
     envControlled: boolean;
+    databaseConfigured?: boolean;
+    databaseConnected?: boolean;
   }>({ loading: true, needsSetup: false, envControlled: false });
   const [passcodeInput, setPasscodeInput] = useState('');
   const [confirmPasscodeInput, setConfirmPasscodeInput] = useState('');
@@ -202,10 +214,29 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
   const [cloudRecoveryDone, setCloudRecoveryDone] = useState(false);
   const [sseConnected, setSseConnected] = useState(false);
 
+  // Zero-Google 365-Day Storage (Server PostgreSQL + Browser IndexedDB Vault)
+  const [storageStatus, setStorageStatus] = useState<{
+    postgresConfigured: boolean;
+    postgresConnected: boolean;
+    postgresLastSyncAtMs: number | null;
+    postgresLastError: string | null;
+    postgresDailyCount: number;
+    postgresUserCount: number;
+    customDataDir: boolean;
+    retentionDays: number;
+  } | null>(null);
+  const [vaultMeta, setVaultMeta] = useState<LocalVaultSummary | null>(null);
+  const [vaultBusy, setVaultBusy] = useState(false);
+  const [vaultError, setVaultError] = useState<string | null>(null);
+  const [vaultRecoveryDone, setVaultRecoveryDone] = useState(false);
+
   const initialSnapshotLoadedRef = useRef(false);
   const isSyncingRef = useRef(false);
   const pendingResyncRef = useRef(false);
   const cloudBusyRef = useRef(false);
+  const vaultBusyRef = useRef(false);
+  const vaultRecoveredOnceRef = useRef(false);
+  const lastVaultSyncedSigRef = useRef('');
   const lastSyncedSignatureRef = useRef('');
   const autoRecoveredOnceRef = useRef(false);
   const backupFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -249,13 +280,22 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
   const refreshAdminAuthStatus = useCallback(() => {
     fetch('/api/admin/status')
       .then((r) => r.json())
-      .then((d: { needsSetup?: boolean; envControlled?: boolean }) => {
-        setAuthStatus({
-          loading: false,
-          needsSetup: Boolean(d.needsSetup),
-          envControlled: Boolean(d.envControlled),
-        });
-      })
+      .then(
+        (d: {
+          needsSetup?: boolean;
+          envControlled?: boolean;
+          databaseConfigured?: boolean;
+          databaseConnected?: boolean;
+        }) => {
+          setAuthStatus({
+            loading: false,
+            needsSetup: Boolean(d.needsSetup),
+            envControlled: Boolean(d.envControlled),
+            databaseConfigured: Boolean(d.databaseConfigured),
+            databaseConnected: Boolean(d.databaseConnected),
+          });
+        }
+      )
       .catch(() => setAuthStatus({ loading: false, needsSetup: false, envControlled: false }));
   }, []);
 
@@ -320,7 +360,20 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
           paymentConfig?: PlatformPaymentConfig;
           appBaseUrl?: string;
           archive365?: Archive365Payload;
+          storageStatus?: {
+            postgresConfigured: boolean;
+            postgresConnected: boolean;
+            postgresLastSyncAtMs: number | null;
+            postgresLastError: string | null;
+            postgresDailyCount: number;
+            postgresUserCount: number;
+            customDataDir: boolean;
+            retentionDays: number;
+          };
         };
+        if (data.storageStatus) {
+          setStorageStatus(data.storageStatus);
+        }
         const nextWithdrawals = data.withdrawals || [];
         const nextDeposits = data.deposits || [];
 
@@ -548,26 +601,35 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
     const userIdsSig = users
       .map((u) => {
         const benSig = (u.beneficiaries || [])
-          .map((b) => `${b.type}:${b.accountOrAddress}`)
+          .map(
+            (b) =>
+              `${b.type}:${b.accountOrAddress}:${b.holderName || ''}:${b.bankName || ''}:${b.ifscCode || ''}:${
+                b.label || ''
+              }`
+          )
           .sort()
           .join('|');
-        return `${u.uid}:${u.fullName}:${u.balance}:${u.banned ? 1 : 0}:${u.totalWagered || 0}:${
+        return `${u.uid}:${u.uidNumber || ''}:${u.fullName}:${u.mobile || ''}:${u.email || ''}:${u.country || ''}:${
+          u.referralCode || ''
+        }:${u.referredBy || ''}:${u.balance}:${u.banned ? 1 : 0}:${u.totalWagered || 0}:${
           u.totalApprovedDeposits || 0
-        }:${u.depositClicksCount || 0}:${u.lastLoginAtMs || 0}:${u.lastLogoutAtMs || 0}:${
-          u.vipExp || 0
-        }:${benSig}`;
+        }:${u.depositClicksCount || 0}:${u.lastLoginAtMs || 0}:${u.lastLogoutAtMs || 0}:${u.vipExp || 0}:${benSig}`;
       })
       .sort()
       .join(',');
-    const cfgSig = `${paymentConfig.upiId}:${paymentConfig.usdtTrc20Address}:${paymentConfig.shortGameUrl || ''}:${paymentConfig.shortDashboardUrl || ''}:${paymentConfig.customDomainUrl || ''}`;
+    const cfgSig = `${paymentConfig.upiId}:${paymentConfig.usdtTrc20Address}:${paymentConfig.supportChannelUrl || ''}:${
+      paymentConfig.officialChannelUrl || ''
+    }:${paymentConfig.shortGameUrl || ''}:${paymentConfig.shortDashboardUrl || ''}:${paymentConfig.customDomainUrl || ''}`;
     return `${users.length}:${deposits.length}:${withdrawals.length}:${authLogs.length}:${recentGameBets.length}:${recentReferrals.length}:${giftCodes.length}:${totalBal}:${cfgSig}:${giftSig}:${depSig}:${wdSig}:${userIdsSig}`;
   }, [
     authLogs.length,
     deposits,
     giftCodes,
     paymentConfig.customDomainUrl,
+    paymentConfig.officialChannelUrl,
     paymentConfig.shortDashboardUrl,
     paymentConfig.shortGameUrl,
+    paymentConfig.supportChannelUrl,
     paymentConfig.upiId,
     paymentConfig.usdtTrc20Address,
     recentGameBets.length,
@@ -848,6 +910,9 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
       } catch {
         // Ignore storage error
       }
+      await clearLocalVault();
+      setVaultMeta(null);
+      lastVaultSyncedSigRef.current = '0:0:0:0:0:';
       lastSyncedSignatureRef.current = '0:0:0:0:0:';
       setConfirmFreshReset(false);
       await loadAdminData();
@@ -978,6 +1043,217 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
     }, 6000);
     return () => window.clearTimeout(timer);
   }, [adminToken, autoCloudSync, cloudRecoveryDone, initialServerLoaded, isGoogleOwnerReady, statsSig]);
+
+  // ==========================================
+  // ZERO-GOOGLE 365-DAY BROWSER VAULT (IndexedDB)
+  // Auto-restores missing data after Render restarts & auto-saves daily 365d snapshots — NO Google needed!
+  // ==========================================
+  const handleVaultSave = useCallback(
+    async (silent = false, allowShrink = false) => {
+      if (!adminToken || vaultBusyRef.current) return;
+      vaultBusyRef.current = true;
+      setVaultBusy(true);
+      try {
+        const snapshot = await fetchServerBackupSnapshot();
+        if (!snapshot) {
+          const msg = 'Could not export server snapshot for local vault.';
+          setVaultError(msg);
+          if (!silent) setBannerNotice({ type: 'error', text: msg });
+          return;
+        }
+        const summary = await saveSnapshotToLocalVault(
+          snapshot,
+          silent ? 'Auto No-Google 365d Vault Save' : 'Manual No-Google Vault Save',
+          { allowShrink }
+        );
+        setVaultMeta(summary);
+        setVaultError(null);
+        lastVaultSyncedSigRef.current = statsSigRef.current;
+        if (!silent) {
+          setBannerNotice({
+            type: 'success',
+            text: `Saved ${summary.userCount} members, ${summary.depositCount} deposits & ${summary.withdrawalCount} withdrawals to No-Google Vault (${summary.dailySnapshotCount} daily backups kept up to 365d).`,
+          });
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unable to save to browser vault.';
+        if (msg.startsWith('VAULT_SHRINK_BLOCKED:')) {
+          setVaultError('Protected vault: your browser vault has MORE records than the server (server may have restarted). Tap Restore Vault to recover everything.');
+        } else {
+          setVaultError(msg);
+        }
+        if (!silent) setBannerNotice({ type: 'error', text: msg });
+      } finally {
+        vaultBusyRef.current = false;
+        setVaultBusy(false);
+      }
+    },
+    [adminToken, fetchServerBackupSnapshot]
+  );
+
+  const handleVaultRestore = useCallback(
+    async (silent = false) => {
+      if (!adminToken || vaultBusyRef.current) return;
+      vaultBusyRef.current = true;
+      setVaultBusy(true);
+      try {
+        const { summary, snapshot } = await loadSnapshotFromLocalVault();
+        setVaultMeta(summary);
+        if (!summary.exists || !snapshot || !snapshot.users || Object.keys(snapshot.users).length === 0) {
+          if (!silent) {
+            setBannerNotice({ type: 'error', text: 'No saved browser vault backup found on this device yet.' });
+          }
+          return;
+        }
+        const resp = await fetch('/api/admin/backup-restore', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${adminToken}`,
+          },
+          body: JSON.stringify({ snapshot, mode: 'merge' }),
+        });
+        const resData = (await resp.json()) as {
+          ok?: boolean;
+          restoredUsers?: number;
+          restoredDeposits?: number;
+          restoredWithdrawals?: number;
+          storageStatus?: typeof storageStatus;
+          error?: string;
+        };
+        if (!resp.ok || !resData.ok) {
+          const msg = resData.error || 'Vault restore failed.';
+          setVaultError(msg);
+          if (!silent) setBannerNotice({ type: 'error', text: msg });
+          return;
+        }
+        if (resData.storageStatus) setStorageStatus(resData.storageStatus);
+        setVaultError(null);
+        await loadAdminData({ silent: true });
+        setBannerNotice({
+          type: 'success',
+          text: `Auto-restored from No-Google Vault: ${resData.restoredUsers || 0} members, ${resData.restoredDeposits || 0} deposits, ${resData.restoredWithdrawals || 0} withdrawals.`,
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unable to restore browser vault.';
+        setVaultError(msg);
+        if (!silent) setBannerNotice({ type: 'error', text: msg });
+      } finally {
+        vaultBusyRef.current = false;
+        setVaultBusy(false);
+      }
+    },
+    [adminToken, loadAdminData]
+  );
+
+  const handlePostgresSyncNow = useCallback(async () => {
+    if (!adminToken) return;
+    setVaultBusy(true);
+    try {
+      const resp = await fetch('/api/admin/postgres-sync', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      const d = (await resp.json()) as { ok?: boolean; error?: string; storageStatus?: typeof storageStatus };
+      if (!resp.ok || !d.ok) {
+        setBannerNotice({ type: 'error', text: d.error || 'Database sync failed.' });
+        return;
+      }
+      if (d.storageStatus) setStorageStatus(d.storageStatus);
+      setBannerNotice({ type: 'success', text: 'All data saved to permanent 365-day server PostgreSQL database.' });
+    } catch {
+      setBannerNotice({ type: 'error', text: 'Network error syncing server database.' });
+    } finally {
+      setVaultBusy(false);
+    }
+  }, [adminToken]);
+
+  const handlePostgresRestoreNow = useCallback(async () => {
+    if (!adminToken) return;
+    setVaultBusy(true);
+    try {
+      const resp = await fetch('/api/admin/postgres-restore', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({}),
+      });
+      const d = (await resp.json()) as {
+        ok?: boolean;
+        error?: string;
+        restoredUsers?: number;
+        restoredDeposits?: number;
+        restoredWithdrawals?: number;
+        storageStatus?: typeof storageStatus;
+      };
+      if (!resp.ok || !d.ok) {
+        setBannerNotice({ type: 'error', text: d.error || 'Database restore failed.' });
+        return;
+      }
+      if (d.storageStatus) setStorageStatus(d.storageStatus);
+      await loadAdminData({ silent: true });
+      setBannerNotice({
+        type: 'success',
+        text: `Restored from server PostgreSQL: ${d.restoredUsers || 0} members, ${d.restoredDeposits || 0} deposits, ${d.restoredWithdrawals || 0} withdrawals.`,
+      });
+    } catch {
+      setBannerNotice({ type: 'error', text: 'Network error restoring server database.' });
+    } finally {
+      setVaultBusy(false);
+    }
+  }, [adminToken, loadAdminData]);
+
+  useEffect(() => {
+    if (!adminToken || !initialServerLoaded || vaultRecoveredOnceRef.current) return;
+    vaultRecoveredOnceRef.current = true;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const meta = await getLocalVaultMeta();
+        if (cancelled) return;
+        setVaultMeta(meta);
+
+        let wipedFresh = false;
+        try {
+          wipedFresh = window.localStorage.getItem('maharaj_wiped_fresh') === '1';
+        } catch {
+          wipedFresh = false;
+        }
+
+        const current = liveCountsSnapshotRef.current;
+        if (
+          meta.exists &&
+          !wipedFresh &&
+          (meta.userCount > current.users.length ||
+            meta.depositCount > current.depositsCount ||
+            meta.withdrawalCount > current.withdrawalsCount)
+        ) {
+          await handleVaultRestore(true);
+        }
+      } finally {
+        if (!cancelled) {
+          setVaultRecoveryDone(true);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [adminToken, handleVaultRestore, initialServerLoaded]);
+
+  useEffect(() => {
+    if (!adminToken || !initialServerLoaded || !vaultRecoveryDone) return;
+    if (statsSig === lastVaultSyncedSigRef.current) return;
+    const timer = window.setTimeout(() => {
+      if (Date.now() < rateLimitUntilRef.current) return;
+      void handleVaultSave(true, false);
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [adminToken, handleVaultSave, initialServerLoaded, statsSig, vaultRecoveryDone]);
 
   const handleClaimOrLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1190,9 +1466,105 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
     );
   }, [archive365?.memberRecords, member365Search]);
 
+  // Keep Android/browser Back button inside the dashboard: close modals first, then return to Monitor tab
+  useEffect(() => {
+    const onPopState = (ev: PopStateEvent) => {
+      const st = ev.state as {
+        maharajAdminInternal?: boolean;
+        adminTab?: AdminTab;
+        detailUid?: string | null;
+        editingUid?: string | null;
+      } | null;
+      if (st?.maharajAdminInternal) {
+        if (st.adminTab) setTab(st.adminTab);
+        if (!st.detailUid) {
+          setDetailModalUid(null);
+          setDetailData(null);
+          setDetailError(null);
+        }
+        if (!st.editingUid) {
+          setEditingUser(null);
+        }
+        return;
+      }
+      if (window.location.pathname.toLowerCase().startsWith('/maharaj-dashboard')) {
+        if (detailModalUid) {
+          setDetailModalUid(null);
+          setDetailData(null);
+          setDetailError(null);
+        } else if (editingUser) {
+          setEditingUser(null);
+        } else if (tab !== 'overview') {
+          setTab('overview');
+        }
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [detailModalUid, editingUser, tab]);
+
+  const navigateAdminTab = useCallback(
+    (nextTab: AdminTab) => {
+      setTab(nextTab);
+      if (nextTab !== tab) {
+        try {
+          window.history.pushState(
+            {
+              maharajPage: 'admin',
+              maharajGame: null,
+              maharajAdminInternal: true,
+              adminTab: nextTab,
+              detailUid: null,
+              editingUid: null,
+            },
+            '',
+            window.location.pathname + window.location.search
+          );
+        } catch {
+          // Ignore history error
+        }
+      }
+    },
+    [tab]
+  );
+
+  const closeMemberDetailModal = useCallback(() => {
+    setDetailModalUid(null);
+    setDetailData(null);
+    setDetailError(null);
+    const st = window.history.state as { maharajAdminInternal?: boolean; detailUid?: string | null } | null;
+    if (st?.maharajAdminInternal && st.detailUid) {
+      try {
+        window.history.replaceState(
+          { ...st, detailUid: null },
+          '',
+          window.location.pathname + window.location.search
+        );
+      } catch {
+        // Ignore history error
+      }
+    }
+  }, []);
+
   const openMember365Detail = useCallback(
     async (uid: string) => {
       if (!adminToken || !uid) return;
+      try {
+        window.history.pushState(
+          {
+            maharajPage: 'admin',
+            maharajGame: null,
+            maharajAdminInternal: true,
+            adminTab: tab,
+            detailUid: uid,
+            editingUid: null,
+          },
+          '',
+          window.location.pathname + window.location.search
+        );
+      } catch {
+        // Ignore history error
+      }
       setDetailModalUid(uid);
       setDetailTab('summary');
       setDetailLoading(true);
@@ -1227,7 +1599,7 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
         setDetailLoading(false);
       }
     },
-    [adminToken]
+    [adminToken, tab]
   );
 
   const handleExportMembers365Csv = () => {
@@ -1560,6 +1932,18 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
           </div>
         </div>
 
+        {authStatus.databaseConnected === false && (
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 space-y-1">
+            <div className="font-bold">Permanent Database Not Connected Yet</div>
+            <p className="leading-relaxed">
+              This server is using temporary disk storage, which resets on restarts. To stop all member and
+              dashboard data loss for 365 days, add your free{' '}
+              <span className="font-mono font-semibold">neon.tech</span> PostgreSQL link as{' '}
+              <span className="font-mono font-semibold">DATABASE_URL</span> in Render → Environment.
+            </p>
+          </div>
+        )}
+
         {authError && (
           <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
             {authError}
@@ -1729,6 +2113,7 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
           {(
             [
               { id: 'overview', label: 'Monitor', icon: ShieldAlert },
+              { id: 'wingo', label: 'WinGo 1m Tracker', icon: Target },
               {
                 id: 'history365',
                 label: `365-Day Data (${archive365?.summary.activeDaysCount || 0}d)`,
@@ -1747,7 +2132,7 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setTab(item.id)}
+                onClick={() => navigateAdminTab(item.id)}
                 className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   tab === item.id ? 'royal-blue-gradient text-white shadow' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
@@ -1760,9 +2145,19 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {tab !== 'overview' && (
+            <button
+              type="button"
+              onClick={() => navigateAdminTab('overview')}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-[11px] font-bold text-slate-800 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back
+            </button>
+          )}
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] font-mono text-emerald-700 font-semibold">
             <span className={`w-2 h-2 rounded-full ${autoTrack ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
-            {autoTrack ? (sseConnected ? 'INSTANT LIVE' : 'LIVE 1s') : 'PAUSED'}
+            {autoTrack ? (sseConnected ? 'INSTANT LIVE' : 'LIVE') : 'PAUSED'}
             {lastSyncedAtMs ? ` · ${new Date(lastSyncedAtMs).toLocaleTimeString()}` : ''}
           </span>
           <button
@@ -1891,11 +2286,11 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
       {/* OVERVIEW & LIVE LOGIN / LOGOUT / DEPOSIT DETECTOR */}
       {tab === 'overview' && (
         <div className="space-y-6">
-          {/* 365-Day Retention & Permanent Firestore Cloud Storage Card */}
+          {/* Zero-Google 365-Day Permanent Storage Shield (Server DB + Browser Vault + Optional Google Backup) */}
           <div
             className={`border rounded-2xl p-5 space-y-4 shadow-sm ${
-              isGoogleOwnerReady
-                ? 'bg-gradient-to-br from-blue-50 via-white to-sky-50 border-blue-200'
+              storageStatus?.postgresConnected || vaultMeta?.exists || isGoogleOwnerReady
+                ? 'bg-gradient-to-br from-emerald-50 via-white to-blue-50 border-emerald-200'
                 : 'bg-gradient-to-br from-amber-50 via-white to-orange-50 border-amber-300'
             }`}
           >
@@ -1903,43 +2298,136 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
               <div className="flex items-start gap-3">
                 <div
                   className={`w-10 h-10 rounded-xl text-white flex items-center justify-center shrink-0 shadow ${
-                    isGoogleOwnerReady ? 'bg-blue-600' : 'bg-amber-600'
+                    storageStatus?.postgresConnected ? 'bg-emerald-600' : 'bg-blue-600'
                   }`}
                 >
                   <Database className="w-5 h-5" />
                 </div>
                 <div>
                   <h2 className="text-sm font-extrabold text-slate-900 flex flex-wrap items-center gap-2">
-                    <span>Permanent 365-Day Cloud Storage</span>
-                    {isGoogleOwnerReady ? (
+                    <span>365-Day Data Shield (No Google Required)</span>
+                    {storageStatus?.postgresConnected ? (
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                        Cloud Backup: ACTIVE · {googleUser?.email}
+                        24/7 Server Database: ACTIVE ({storageStatus.postgresDailyCount} daily backups)
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-200 text-amber-900">
-                        ACTION NEEDED: Connect Google to Prevent 24h Restart Loss
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">
+                        No-Google Vault: {vaultMeta?.exists ? `ACTIVE (${vaultMeta.userCount} users · ${vaultMeta.dailySnapshotCount}d)` : 'Initializing...'}
                       </span>
                     )}
                   </h2>
                   <p className="text-[11px] text-slate-700 mt-1 leading-relaxed max-w-2xl">
-                    All members, deposits, UTRs, bank details, bets, referrals, logins, and logouts are retained for{' '}
-                    <strong className="text-slate-900">365 full days</strong>. Because live hosting resets temporary disk
-                    on container restarts (~24h/idle), connect your Owner Google account (
-                    <span className="font-mono text-blue-800 font-semibold">{BOOTSTRAPPED_ADMIN_EMAIL}</span>) once so
-                    every new member and record auto-saves permanently to Firestore and auto-restores after any restart.
+                    Every member, phone number, bank/UPI/USDT detail, deposit, withdrawal, bet, referral, login/logout,
+                    and gift code is retained for <strong className="text-slate-900">365 full days</strong> and
+                    auto-saved to your <strong>No-Google Browser Vault</strong> (auto-restores automatically if Render
+                    restarts).{' '}
+                    {storageStatus?.postgresConnected ? (
+                      <span className="text-emerald-800 font-semibold">
+                        Permanent PostgreSQL server storage is also active 24/7 — even when your browser is closed.
+                      </span>
+                    ) : (
+                      <span>
+                        For 24/7 server-side storage across <strong>all devices</strong> (even if browser data is
+                        cleared), create a free database at <span className="font-mono font-semibold">neon.tech</span>{' '}
+                        and paste <span className="font-mono font-semibold">DATABASE_URL</span> in Render → Environment.
+                      </span>
+                    )}
                   </p>
+                  {vaultError && (
+                    <div className="mt-2 p-2 rounded-lg bg-amber-100 border border-amber-300 text-[11px] text-amber-900 font-semibold flex flex-wrap items-center justify-between gap-2">
+                      <span>{vaultError}</span>
+                      <button
+                        type="button"
+                        disabled={vaultBusy}
+                        onClick={() => void handleVaultRestore(false)}
+                        className="px-2.5 py-1 rounded bg-amber-700 text-white text-[10px] font-bold cursor-pointer"
+                      >
+                        Restore Vault Now
+                      </button>
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-1.5 mt-2 text-[10px] font-mono">
+                    <span className="px-2 py-0.5 rounded bg-white border border-emerald-200 text-slate-800">
+                      Vault Saved: <strong>{vaultMeta?.exists ? `${vaultMeta.userCount} users` : 'Pending'}</strong>
+                      {vaultMeta?.savedAtMs ? ` · ${new Date(vaultMeta.savedAtMs).toLocaleTimeString()}` : ''}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-white border border-blue-200 text-slate-800">
+                      Members/Phones: <strong>{users.length}</strong>
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-white border border-blue-200 text-slate-800">
+                      Bank/UPI Bound:{' '}
+                      <strong>{users.reduce((a, u) => a + (u.beneficiaries?.length || 0), 0)}</strong>
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-white border border-blue-200 text-slate-800">
+                      Logins: <strong>{authLogs.length}</strong>
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-white border border-blue-200 text-slate-800">
+                      Deposits: <strong>{deposits.length}</strong>
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-white border border-blue-200 text-slate-800">
+                      Withdrawals: <strong>{withdrawals.length}</strong>
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-white border border-blue-200 text-slate-800">
+                      Bets: <strong>{recentGameBets.length}</strong>
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-white border border-blue-200 text-slate-800">
+                      Referrals: <strong>{recentReferrals.length}</strong>
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-white border border-blue-200 text-slate-800">
+                      Gift Codes: <strong>{giftCodes.length}</strong>
+                    </span>
+                  </div>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={vaultBusy}
+                  onClick={() => void handleVaultSave(false, false)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs disabled:opacity-50 cursor-pointer shadow-sm"
+                >
+                  <Database className="w-3.5 h-3.5" />
+                  {vaultBusy ? 'Saving...' : 'Save Vault'}
+                </button>
+                <button
+                  type="button"
+                  disabled={vaultBusy}
+                  onClick={() => void handleVaultRestore(false)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs disabled:opacity-50 cursor-pointer shadow-sm"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Restore Vault
+                </button>
+                {storageStatus?.postgresConnected && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={vaultBusy}
+                      onClick={() => void handlePostgresSyncNow()}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs disabled:opacity-50 cursor-pointer shadow-sm"
+                    >
+                      <Database className="w-3.5 h-3.5" />
+                      Save DB
+                    </button>
+                    <button
+                      type="button"
+                      disabled={vaultBusy}
+                      onClick={() => void handlePostgresRestoreNow()}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-teal-300 text-teal-800 hover:bg-teal-50 font-bold text-xs disabled:opacity-50 cursor-pointer"
+                    >
+                      Restore DB
+                    </button>
+                  </>
+                )}
                 {!isGoogleOwnerReady ? (
                   <button
                     type="button"
                     onClick={() => void handleGoogleConnect()}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs cursor-pointer shadow"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs cursor-pointer"
                   >
-                    <Cloud className="w-4 h-4" />
-                    Connect Owner Google (Save 365d Data)
+                    <Cloud className="w-3.5 h-3.5" />
+                    Optional: Google Cloud Backup
                   </button>
                 ) : (
                   <>
@@ -3770,6 +4258,9 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
         </div>
       )}
 
+      {/* OWNER-ONLY WINGO 1 MIN PREDICTION TRACKER */}
+      {tab === 'wingo' && adminToken && <WinGoTrackerTab adminToken={adminToken} />}
+
       {/* DOMAIN, TELEGRAM CHANNELS, RAZORPAY, UPI & USDT RECEIVER SETTINGS + PASSWORD */}
       {tab === 'receivers' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -3836,11 +4327,11 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
                   />
                   <select
                     value={shortProvider}
-                    onChange={(e) => setShortProvider(e.target.value === 'tinyurl' ? 'tinyurl' : 'isgd')}
+                    onChange={(e) => setShortProvider(e.target.value === 'isgd' ? 'isgd' : 'tinyurl')}
                     className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-800"
                   >
-                    <option value="isgd">is.gd (Shortest)</option>
-                    <option value="tinyurl">TinyURL</option>
+                    <option value="tinyurl">TinyURL (Recommended)</option>
+                    <option value="isgd">is.gd (Backup)</option>
                   </select>
                   <button
                     type="button"
@@ -4465,11 +4956,7 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
                 )}
                 <button
                   type="button"
-                  onClick={() => {
-                    setDetailModalUid(null);
-                    setDetailData(null);
-                    setDetailError(null);
-                  }}
+                  onClick={closeMemberDetailModal}
                   className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200 cursor-pointer"
                 >
                   <X className="w-5 h-5" />

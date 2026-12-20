@@ -1,5 +1,5 @@
 export const DEFAULT_SHARED_LIVE_ORIGIN =
-  'https://ais-pre-m3senirv5jfpybiofzqbvz-216541795718.asia-southeast1.run.app';
+  'https://maharaj-games.onrender.com';
 
 function normalizeOrigin(origin: string): string {
   return origin.trim().replace(/\/+$/, '');
@@ -10,6 +10,7 @@ function isLegacyDeprecatedDomain(raw: string): boolean {
   return (
     lower.includes('nexavip.duckdns.org') ||
     lower.includes('nexa-vip-347203283905.asia-southeast1.run.app') ||
+    lower.includes('ais-pre-m3senirv5jfpybiofzqbvz-216541795718.asia-southeast1.run.app') ||
     lower.includes('aistudio.google.com')
   );
 }
