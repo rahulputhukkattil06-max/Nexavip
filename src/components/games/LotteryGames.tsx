@@ -206,7 +206,7 @@ function getSelectionBadgeColor(sel: string): string {
   if (sel === 'Color:Red' || sel === 'Parity:Odd') return 'bg-red-600 text-white';
   if (sel === 'Size:Big' || sel.endsWith(':Big')) return 'bg-amber-500 text-slate-950';
   if (sel === 'Size:Small' || sel.endsWith(':Small')) return 'bg-sky-500 text-white';
-  return 'bg-[#1D4ED8] text-white';
+  return 'bg-[#EA580C] text-white';
 }
 
 export function LotteryGames({
@@ -565,7 +565,7 @@ export function LotteryGames({
           <span>Back</span>
         </button>
         <div className="text-base font-black tracking-tight text-white">
-          MAHARAJ GAMES · <span className="text-blue-100">{gameLabelMap[gameId]}</span>
+          MAHARAJ GAMES · <span className="text-orange-100">{gameLabelMap[gameId]}</span>
         </div>
         <button
           type="button"
@@ -587,7 +587,7 @@ export function LotteryGames({
             <button
               type="button"
               onClick={() => void onSyncAccountRef.current()}
-              className="p-1.5 rounded-full bg-white border border-slate-200 hover:border-[#1D4ED8] text-[#1D4ED8] cursor-pointer"
+              className="p-1.5 rounded-full bg-white border border-slate-200 hover:border-[#EA580C] text-[#EA580C] cursor-pointer"
               title="Refresh balance"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -598,7 +598,7 @@ export function LotteryGames({
             <button
               type="button"
               onClick={() => onNavigateWallet('withdraw')}
-              className="py-2.5 px-4 rounded-full bg-blue-600 text-white font-bold text-xs hover:bg-blue-700 transition-colors cursor-pointer shadow-sm"
+              className="py-2.5 px-4 rounded-full bg-orange-600 text-white font-bold text-xs hover:bg-orange-700 transition-colors cursor-pointer shadow-sm"
             >
               Withdraw
             </button>
@@ -616,7 +616,7 @@ export function LotteryGames({
       {/* Top Announcement Bar */}
       <div className="bg-white border border-slate-200 rounded-full px-3.5 py-2 flex items-center justify-between gap-2.5 shadow-sm">
         <div className="flex items-center gap-2 min-w-0">
-          <Volume2 className="w-4 h-4 text-[#1D4ED8] shrink-0" />
+          <Volume2 className="w-4 h-4 text-[#EA580C] shrink-0" />
           <span className="text-xs text-slate-700 truncate">
             Welcome to Maharaj Games! Instant settlement &amp; 24/7 support @maharajgamessupport
           </span>
@@ -632,15 +632,15 @@ export function LotteryGames({
 
       {/* Curved Royal Blue Header + Timer Tabs + Split Ticket Card */}
       <div
-        className="rounded-3xl p-3 sm:p-5 space-y-4 border border-blue-200 shadow-lg"
+        className="rounded-3xl p-3 sm:p-5 space-y-4 border border-orange-200 shadow-lg"
         style={{
           background:
-            'linear-gradient(180deg, #1D4ED8 0%, #2563EB 45%, #EFF6FF 100%)',
+            'linear-gradient(180deg, #EA580C 0%, #F97316 45%, #FFF7ED 100%)',
         }}
       >
         {/* Interval Tabs */}
         <div
-          className={`grid gap-1.5 sm:gap-2 rounded-2xl p-1 bg-[#0F172A]/25 backdrop-blur-sm ${
+          className={`grid gap-1.5 sm:gap-2 rounded-2xl p-1 bg-[#1C1917]/25 backdrop-blur-sm ${
             isWingoStyle ? 'grid-cols-4' : 'grid-cols-5'
           }`}
         >
@@ -661,13 +661,13 @@ export function LotteryGames({
                 }}
                 className={`py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-bold flex flex-col items-center gap-1 transition-all cursor-pointer ${
                   active
-                    ? 'bg-white text-[#1D4ED8] shadow-md'
-                    : 'text-blue-100 hover:text-white'
+                    ? 'bg-white text-[#EA580C] shadow-md'
+                    : 'text-orange-100 hover:text-white'
                 }`}
               >
                 <div
                   className={`w-7 h-7 rounded-full flex items-center justify-center ${
-                    active ? 'bg-[#1D4ED8] text-white' : 'bg-white/15 text-blue-100'
+                    active ? 'bg-[#EA580C] text-white' : 'bg-white/15 text-orange-100'
                   }`}
                 >
                   <Clock className="w-4 h-4" />
@@ -680,21 +680,21 @@ export function LotteryGames({
         </div>
 
         {/* Split Ticket Period Card with Left & Right Cutout Notches */}
-        <div className="relative bg-white text-slate-900 border border-blue-200 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center shadow-md overflow-hidden">
-          <span className="hidden sm:block absolute left-1/2 -top-2.5 -translate-x-1/2 w-5 h-5 rounded-full bg-[#2563EB]" />
-          <span className="hidden sm:block absolute left-1/2 -bottom-2.5 -translate-x-1/2 w-5 h-5 rounded-full bg-[#DBEAFE]" />
+        <div className="relative bg-white text-slate-900 border border-orange-200 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center shadow-md overflow-hidden">
+          <span className="hidden sm:block absolute left-1/2 -top-2.5 -translate-x-1/2 w-5 h-5 rounded-full bg-[#F97316]" />
+          <span className="hidden sm:block absolute left-1/2 -bottom-2.5 -translate-x-1/2 w-5 h-5 rounded-full bg-[#FFEDD5]" />
 
-          <div className="space-y-2.5 sm:border-r sm:border-dashed sm:border-blue-200 sm:pr-4">
+          <div className="space-y-2.5 sm:border-r sm:border-dashed sm:border-orange-200 sm:pr-4">
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setShowHowToPlay((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-blue-200 bg-blue-50 text-xs font-bold text-[#1D4ED8] hover:bg-blue-100 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-orange-200 bg-orange-50 text-xs font-bold text-[#EA580C] hover:bg-orange-100 cursor-pointer"
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 How to play
               </button>
-              <span className="text-xs font-bold text-[#1D4ED8]">{currentIntervalLabel}</span>
+              <span className="text-xs font-bold text-[#EA580C]">{currentIntervalLabel}</span>
             </div>
 
             {isWingoStyle ? (
@@ -724,17 +724,17 @@ export function LotteryGames({
               {gameId === 'trxwingo' ? 'Draw time' : 'Time remaining'}
             </div>
             <div className="inline-flex items-center gap-1 font-mono font-extrabold text-lg tabular-nums">
-              <span className="w-7 h-8 rounded bg-[#0F172A] text-white flex items-center justify-center shadow-inner">
+              <span className="w-7 h-8 rounded bg-[#1C1917] text-white flex items-center justify-center shadow-inner">
                 {timerDigits[0]}
               </span>
-              <span className="w-7 h-8 rounded bg-[#0F172A] text-white flex items-center justify-center shadow-inner">
+              <span className="w-7 h-8 rounded bg-[#1C1917] text-white flex items-center justify-center shadow-inner">
                 {timerDigits[1]}
               </span>
-              <span className="text-[#1D4ED8] font-black">:</span>
-              <span className="w-7 h-8 rounded bg-[#0F172A] text-white flex items-center justify-center shadow-inner">
+              <span className="text-[#EA580C] font-black">:</span>
+              <span className="w-7 h-8 rounded bg-[#1C1917] text-white flex items-center justify-center shadow-inner">
                 {timerDigits[2]}
               </span>
-              <span className="w-7 h-8 rounded bg-[#0F172A] text-white flex items-center justify-center shadow-inner">
+              <span className="w-7 h-8 rounded bg-[#1C1917] text-white flex items-center justify-center shadow-inner">
                 {timerDigits[3]}
               </span>
             </div>
@@ -745,7 +745,7 @@ export function LotteryGames({
         </div>
 
         {showHowToPlay && (
-          <div className="p-3.5 rounded-xl bg-white border border-blue-200 text-xs text-slate-700 leading-relaxed shadow-sm">
+          <div className="p-3.5 rounded-xl bg-white border border-orange-200 text-xs text-slate-700 leading-relaxed shadow-sm">
             Pick a Color (Green/Red 2X, Violet 4.5X), a Number (0–9 for 9X), or Big (5–9) / Small (0–4) for 2X.
             Minimum stake is ₹1. Bets settle automatically as soon as the countdown finishes.
           </div>
@@ -756,10 +756,10 @@ export function LotteryGames({
       <div className="relative">
         {isBetLocked && (
           <div className="absolute inset-0 z-20 rounded-2xl bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center gap-3 pointer-events-auto select-none">
-            <span className="w-20 h-24 rounded-2xl bg-[#1D4ED8] border-2 border-white/60 text-white font-mono font-black text-5xl flex items-center justify-center shadow-2xl tabular-nums">
+            <span className="w-20 h-24 rounded-2xl bg-[#EA580C] border-2 border-white/60 text-white font-mono font-black text-5xl flex items-center justify-center shadow-2xl tabular-nums">
               {String(clockInfo.secondsRemaining).padStart(2, '0')[0]}
             </span>
-            <span className="w-20 h-24 rounded-2xl bg-[#1D4ED8] border-2 border-white/60 text-white font-mono font-black text-5xl flex items-center justify-center shadow-2xl tabular-nums">
+            <span className="w-20 h-24 rounded-2xl bg-[#EA580C] border-2 border-white/60 text-white font-mono font-black text-5xl flex items-center justify-center shadow-2xl tabular-nums">
               {String(clockInfo.secondsRemaining).padStart(2, '0')[1]}
             </span>
           </div>
@@ -771,7 +771,7 @@ export function LotteryGames({
               {(latestWingo.hashBalls || ['D', '8', '5', 'A', 'C']).map((ch, idx) => (
                 <div
                   key={idx}
-                  className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white text-[#1D4ED8] border-4 border-blue-200 font-mono font-bold text-lg flex items-center justify-center shadow"
+                  className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white text-[#EA580C] border-4 border-orange-200 font-mono font-bold text-lg flex items-center justify-center shadow"
                 >
                   {ch}
                 </div>
@@ -838,7 +838,7 @@ export function LotteryGames({
                 const randNum = Math.floor(Math.random() * 10);
                 selectPick(`Num:${randNum}`);
               }}
-              className="px-3.5 py-2 rounded-lg border border-blue-200 bg-blue-50 text-xs font-bold text-[#1D4ED8] hover:bg-blue-100 cursor-pointer"
+              className="px-3.5 py-2 rounded-lg border border-orange-200 bg-orange-50 text-xs font-bold text-[#EA580C] hover:bg-orange-100 cursor-pointer"
             >
               Random
             </button>
@@ -874,7 +874,7 @@ export function LotteryGames({
             <button
               type="button"
               onClick={() => selectPick('Size:Small')}
-              className={`py-3 font-bold text-sm bg-gradient-to-r from-sky-500 to-[#1D4ED8] text-white hover:brightness-105 cursor-pointer ${
+              className={`py-3 font-bold text-sm bg-gradient-to-r from-sky-500 to-[#EA580C] text-white hover:brightness-105 cursor-pointer ${
                 selection === 'Size:Small' ? 'ring-2 ring-inset ring-white' : ''
               }`}
             >
@@ -923,7 +923,7 @@ export function LotteryGames({
                     type="button"
                     onClick={() => selectPick(`Sum:${item.num}`)}
                     className={`p-2 rounded-xl bg-slate-50 border flex flex-col items-center gap-1 cursor-pointer ${
-                      selection === `Sum:${item.num}` ? 'border-[#1D4ED8] ring-2 ring-blue-300' : 'border-slate-200'
+                      selection === `Sum:${item.num}` ? 'border-[#EA580C] ring-2 ring-blue-300' : 'border-slate-200'
                     }`}
                   >
                     <span
@@ -991,7 +991,7 @@ export function LotteryGames({
             <div className="flex items-center gap-2">
               {(latestFiveD?.digits || [8, 9, 7, 8, 4]).map((d, idx) => (
                 <div key={idx} className="flex flex-col items-center gap-0.5">
-                  <span className="w-8 h-8 rounded-full bg-[#1D4ED8] text-white font-mono font-bold text-sm flex items-center justify-center">
+                  <span className="w-8 h-8 rounded-full bg-[#EA580C] text-white font-mono font-bold text-sm flex items-center justify-center">
                     {d}
                   </span>
                   <span className="text-[10px] text-slate-500 font-semibold">{'ABCDE'[idx]}</span>
@@ -1078,7 +1078,7 @@ export function LotteryGames({
                     <span
                       className={`w-11 h-11 rounded-full font-mono font-bold text-base flex items-center justify-center border ${
                         selection === key
-                          ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
+                          ? 'bg-[#EA580C] text-white border-[#EA580C]'
                           : 'bg-slate-50 text-slate-900 border-slate-300'
                       }`}
                     >
@@ -1097,7 +1097,7 @@ export function LotteryGames({
       <div
         className={`rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 border transition-colors shadow-sm ${
           selection
-            ? 'bg-blue-50 border-[#1D4ED8]'
+            ? 'bg-orange-50 border-[#EA580C]'
             : 'bg-white border-slate-200'
         }`}
       >
@@ -1135,12 +1135,12 @@ export function LotteryGames({
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            {[1, 10, 50, 100, 1000].map((amt) => (
+            {[1, 10, 30, 50, 100, 300, 500, 1000].map((amt) => (
               <button
                 key={amt}
                 type="button"
                 onClick={() => setBetAmount(amt)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold cursor-pointer ${
                   betAmount === amt
                     ? 'bg-emerald-600 text-white'
                     : 'bg-slate-100 border border-slate-200 text-slate-700'
@@ -1153,15 +1153,24 @@ export function LotteryGames({
               <span className="text-[11px] font-bold text-slate-500 mr-1">₹</span>
               <input
                 type="number"
+                inputMode="numeric"
                 min={1}
                 max={100000}
                 value={betAmount || ''}
                 onChange={(e) => {
-                  const val = Math.floor(Number(e.target.value));
-                  setBetAmount(Number.isFinite(val) ? Math.min(100000, Math.max(1, val)) : 1);
+                  const raw = e.target.value;
+                  if (raw === '') {
+                    setBetAmount(0);
+                    return;
+                  }
+                  const val = Math.floor(Number(raw));
+                  if (Number.isFinite(val) && val >= 0) {
+                    setBetAmount(Math.min(100000, val));
+                  }
                 }}
+                onBlur={() => setBetAmount((v) => (v < 1 ? 1 : v))}
                 aria-label="Custom bet amount starting from Rs 1"
-                className="w-14 bg-transparent text-xs font-mono font-bold text-slate-900 outline-none"
+                className="w-16 bg-transparent text-xs font-mono font-bold text-slate-900 outline-none"
               />
             </div>
           </div>
@@ -1246,7 +1255,7 @@ export function LotteryGames({
                           </div>
                         </td>
                         {gameId === 'trxwingo' && (
-                          <td className="py-3 px-4 text-center font-mono text-[#1D4ED8]">{row.hashValue}</td>
+                          <td className="py-3 px-4 text-center font-mono text-[#EA580C]">{row.hashValue}</td>
                         )}
                         <td className="py-3 px-4 text-right">
                           <div className="inline-flex items-center justify-end gap-1.5">
@@ -1315,7 +1324,7 @@ export function LotteryGames({
                             {row.digits.map((d, idx) => (
                               <span
                                 key={idx}
-                                className="w-6 h-6 rounded-full border border-blue-200 bg-blue-50 text-[#1D4ED8] font-mono font-bold flex items-center justify-center"
+                                className="w-6 h-6 rounded-full border border-orange-200 bg-orange-50 text-[#EA580C] font-mono font-bold flex items-center justify-center"
                               >
                                 {d}
                               </span>
@@ -1388,7 +1397,7 @@ export function LotteryGames({
                       {wingoStats.map((s) => (
                         <span
                           key={s.digit}
-                          className="w-5 h-5 rounded-full border border-blue-300 bg-white text-[#1D4ED8] font-mono font-bold flex items-center justify-center text-[10px]"
+                          className="w-5 h-5 rounded-full border border-orange-300 bg-white text-[#EA580C] font-mono font-bold flex items-center justify-center text-[10px]"
                         >
                           {s.digit}
                         </span>
@@ -1440,7 +1449,7 @@ export function LotteryGames({
                     >
                       <polyline
                         fill="none"
-                        stroke="#2563EB"
+                        stroke="#F97316"
                         strokeWidth="2.5"
                         points={pagedWingoRows
                           .map((r, i) => `${r.number * 100 + 50},${i * 44 + 22}`)
@@ -1556,7 +1565,7 @@ export function LotteryGames({
               <button
                 type="button"
                 onClick={() => void onSyncAccountRef.current()}
-                className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-blue-200 text-xs font-semibold text-[#1D4ED8] hover:bg-blue-50 cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-orange-200 text-xs font-semibold text-[#EA580C] hover:bg-orange-50 cursor-pointer"
               >
                 <span>Detail</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -1588,7 +1597,7 @@ export function LotteryGames({
                           {new Date(b.createdAtMs).toLocaleString()}
                         </div>
                         {b.resultSummary && (
-                          <div className="text-[10px] text-[#1D4ED8] truncate">{b.resultSummary}</div>
+                          <div className="text-[10px] text-[#EA580C] truncate">{b.resultSummary}</div>
                         )}
                       </div>
                     </div>
@@ -1669,7 +1678,7 @@ export function LotteryGames({
               <div className="flex items-center justify-between gap-2">
                 <span className="text-slate-600 font-semibold">Balance</span>
                 <div className="flex flex-wrap items-center justify-end gap-1.5">
-                  {[1, 10, 50, 100, 1000].map((amt) => (
+                  {[1, 10, 30, 50, 100, 300, 500, 1000].map((amt) => (
                     <button
                       key={amt}
                       type="button"
@@ -1687,14 +1696,23 @@ export function LotteryGames({
                     <span className="text-[11px] font-bold text-slate-500 mr-1">₹</span>
                     <input
                       type="number"
+                      inputMode="numeric"
                       min={1}
                       max={100000}
                       value={betAmount || ''}
                       onChange={(e) => {
-                        const val = Math.floor(Number(e.target.value));
-                        setBetAmount(Number.isFinite(val) ? Math.min(100000, Math.max(1, val)) : 1);
+                        const raw = e.target.value;
+                        if (raw === '') {
+                          setBetAmount(0);
+                          return;
+                        }
+                        const val = Math.floor(Number(raw));
+                        if (Number.isFinite(val) && val >= 0) {
+                          setBetAmount(Math.min(100000, val));
+                        }
                       }}
-                      className="w-12 bg-transparent font-mono font-bold text-slate-900 outline-none"
+                      onBlur={() => setBetAmount((v) => (v < 1 ? 1 : v))}
+                      className="w-14 bg-transparent font-mono font-bold text-slate-900 outline-none"
                     />
                   </div>
                 </div>
@@ -1765,7 +1783,7 @@ export function LotteryGames({
       {/* WIN / LOSS RESULT CELEBRATION POPUP MODAL */}
       {resultModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="relative max-w-sm w-full rounded-3xl overflow-hidden shadow-2xl border border-blue-200 bg-white">
+          <div className="relative max-w-sm w-full rounded-3xl overflow-hidden shadow-2xl border border-orange-200 bg-white">
             <div
               className={`px-6 py-6 text-center space-y-2 ${
                 resultModal.won
@@ -1801,7 +1819,7 @@ export function LotteryGames({
                   {typeof resultModal.winBall === 'number' && !Number.isNaN(resultModal.winBall) && (
                     <WingoBall num={resultModal.winBall} size="sm" />
                   )}
-                  <span className="text-sm font-bold text-[#1D4ED8]">{resultModal.resultSummary}</span>
+                  <span className="text-sm font-bold text-[#EA580C]">{resultModal.resultSummary}</span>
                 </div>
                 <div className="text-[11px] text-slate-500">
                   Your Pick: <span className="text-slate-900 font-semibold">{resultModal.selectionsLabel}</span>

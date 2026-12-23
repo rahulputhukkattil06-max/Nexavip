@@ -243,7 +243,7 @@ const EN_COPY: I18nCopy = {
     welcomeBannerTitle: '🎉 Welcome to Maharaj Games 🎉',
     welcomeBannerBody: [
       'Welcome to Maharaj Games! Every new member receives an instant ₹30.00 welcome bonus upon signup, and your first approved deposit unlocks extra deposit bonuses.',
-      'Enjoy 24-hour synchronized Lottery rounds (30sec, 1 Min, 3 Min, 5 Min, 10 Min) across WinGo, K3 Lottery, 5D Lottery, and TrxWinGo, plus Kerala Lotteries, Aviator, Mines, Plinko, Dice, Limbo, HiLo & SaBa Sports.',
+      'Enjoy 24-hour synchronized Lottery rounds (30sec, 1 Min, 3 Min, 5 Min, 10 Min) across WinGo, K3 Lottery, 5D Lottery, and TrxWinGo, plus Kerala Lotteries, Aviator, Mines, Plinko, Coin Flip, Dice, Limbo & HiLo.',
       'Every ₹1 wagered earns 1 VIP Point toward VIP Club levels, and every friend invited via your Promotion link grants you a Free Spin on the Invite Wheel!',
     ],
     rulesHeading: 'Platform Deposit & Withdrawal Rules',
@@ -456,7 +456,7 @@ const HI_COPY: I18nCopy = {
     welcomeBannerTitle: '🎉 Maharaj Games में आपका स्वागत है 🎉',
     welcomeBannerBody: [
       'Maharaj Games में आपका स्वागत है! हर नए सदस्य को रजिस्ट्रेशन पर तुरंत ₹30.00 वेलकम बोनस मिलता है और पहले स्वीकृत डिपॉजिट पर अतिरिक्त बोनस दिया जाता है।',
-      'WinGo, K3, 5D और TrxWinGo (30sec, 1m, 3m, 5m, 10m) के साथ-साथ केरल लॉटरी, Aviator, Mines, Plinko, Dice, Limbo, HiLo और SaBa Sports का आनंद लें।',
+      'WinGo, K3, 5D और TrxWinGo (30sec, 1m, 3m, 5m, 10m) के साथ-साथ केरल लॉटरी, Aviator, Mines, Plinko, Coin Flip, Dice, Limbo और HiLo का आनंद लें।',
       'प्रत्येक ₹1 बेट पर 1 VIP पॉइंट मिलता है और आपके लिंक से हर दोस्त के जुड़ने पर इनवाइट व्हील पर +1 फ्री स्पिन मिलता है!',
     ],
     rulesHeading: 'डिपॉजिट और निकासी नियम',

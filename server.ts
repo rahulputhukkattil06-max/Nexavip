@@ -222,6 +222,8 @@ interface StoredPhoneUser {
   vipExp: number;
   vipLevel: number;
   vipHistory: StoredVipHistoryEntry[];
+  claimedVipLevelRewards?: number[];
+  claimedVipMonthlyRewards?: string[];
   inviteSpins: number;
   inviteWheelAmount: number;
   inviteWheelCycleStartMs: number;
@@ -370,9 +372,9 @@ const DEFAULT_PAYMENT_CONFIG: StoredPlatformPaymentConfig = {
   supportId: '@maharajgamessupport',
   officialChannelUrl: 'https://t.me/maharajoffical',
   officialChannelId: '@maharajoffical',
-  customDomainUrl: (process.env.CUSTOM_DOMAIN_URL || 'https://maharaj-games.onrender.com').trim().replace(/\/+$/, ''),
-  shortGameUrl: 'https://tinyurl.com/29wvkhdy',
-  shortDashboardUrl: 'https://tinyurl.com/2d24aa5f',
+  customDomainUrl: (process.env.CUSTOM_DOMAIN_URL || 'https://maharajgames.online').trim().replace(/\/+$/, ''),
+  shortGameUrl: 'https://tinyurl.com/28npyrta',
+  shortDashboardUrl: 'https://tinyurl.com/2dncghqg',
   razorpayKeyId: '',
   razorpayKeySecret: '',
   razorpayWebhookSecret: '',
@@ -411,10 +413,26 @@ function getRazorpayCredentials() {
   };
 }
 
+function isLegacyDomainUrl(raw?: string): boolean {
+  const lower = String(raw || '').toLowerCase();
+  return (
+    !lower ||
+    lower.includes('nexavip.duckdns.org') ||
+    lower.includes('nexa-vip-347203283905.asia-southeast1.run.app') ||
+    lower.includes('.onrender.com') ||
+    lower.includes('ais-pre-m3senirv5jfpybiofzqbvz-216541795718.asia-southeast1.run.app') ||
+    lower.includes('ais-dev-m3senirv5jfpybiofzqbvz-216541795718.asia-southeast1.run.app')
+  );
+}
+
 function getPublicPaymentConfig() {
   const rzp = getRazorpayCredentials();
   const envDomain = sanitizeCustomDomainUrl(process.env.CUSTOM_DOMAIN_URL);
   const storedDomain = sanitizeCustomDomainUrl(store.paymentConfig.customDomainUrl);
+  const activeDomain =
+    (!isLegacyDomainUrl(storedDomain) ? storedDomain : '') ||
+    (!isLegacyDomainUrl(envDomain) ? envDomain : '') ||
+    'https://maharajgames.online';
   return {
     upiId: store.paymentConfig.upiId,
     upiMerchantName: store.paymentConfig.upiMerchantName,
@@ -424,7 +442,7 @@ function getPublicPaymentConfig() {
     supportId: store.paymentConfig.supportId || DEFAULT_PAYMENT_CONFIG.supportId,
     officialChannelUrl: store.paymentConfig.officialChannelUrl || DEFAULT_PAYMENT_CONFIG.officialChannelUrl,
     officialChannelId: store.paymentConfig.officialChannelId || DEFAULT_PAYMENT_CONFIG.officialChannelId,
-    customDomainUrl: storedDomain || envDomain || '',
+    customDomainUrl: activeDomain,
     shortGameUrl: typeof store.paymentConfig.shortGameUrl === 'string' ? store.paymentConfig.shortGameUrl : '',
     shortDashboardUrl:
       typeof store.paymentConfig.shortDashboardUrl === 'string' ? store.paymentConfig.shortDashboardUrl : '',
@@ -605,6 +623,19 @@ const VIP_LEVEL_REWARDS: Record<number, number> = {
   10: 88888,
 };
 
+const VIP_MONTHLY_REWARDS: Record<number, number> = {
+  1: 30,
+  2: 60,
+  3: 180,
+  4: 480,
+  5: 1200,
+  6: 2500,
+  7: 4500,
+  8: 8000,
+  9: 15000,
+  10: 30000,
+};
+
 const VIP_REBATE_RATES: Record<number, number> = {
   0: 0.0005,
   1: 0.0005,
@@ -769,6 +800,8 @@ function normalizeUserRecord(u: StoredPhoneUser, allUsers: Record<string, Stored
     u.vipLevel = Math.max(u.vipLevel, computedVip);
   }
   if (!Array.isArray(u.vipHistory)) u.vipHistory = [];
+  if (!Array.isArray(u.claimedVipLevelRewards)) u.claimedVipLevelRewards = [];
+  if (!Array.isArray(u.claimedVipMonthlyRewards)) u.claimedVipMonthlyRewards = [];
   if (typeof u.inviteSpins !== 'number') u.inviteSpins = 0;
   if (typeof u.wagerRequired !== 'number') u.wagerRequired = 0;
   if (typeof u.totalWagered !== 'number') u.totalWagered = 0;
@@ -946,25 +979,22 @@ function loadStore(): StoreState {
       if (!loadedCfg.officialChannelId) {
         loadedCfg.officialChannelId = DEFAULT_PAYMENT_CONFIG.officialChannelId;
       }
-      if (
-        !loadedCfg.customDomainUrl ||
-        loadedCfg.customDomainUrl === 'https://nexavip.duckdns.org' ||
-        loadedCfg.customDomainUrl === 'https://nexa-vip-347203283905.asia-southeast1.run.app' ||
-        loadedCfg.customDomainUrl.includes('ais-pre-m3senirv5jfpybiofzqbvz-216541795718.asia-southeast1.run.app')
-      ) {
+      if (isLegacyDomainUrl(loadedCfg.customDomainUrl)) {
         loadedCfg.customDomainUrl = DEFAULT_PAYMENT_CONFIG.customDomainUrl;
       }
       if (
         !loadedCfg.shortGameUrl ||
         loadedCfg.shortGameUrl.includes('is.gd/') ||
-        loadedCfg.shortGameUrl === 'https://tinyurl.com/22hgjzvk'
+        loadedCfg.shortGameUrl === 'https://tinyurl.com/22hgjzvk' ||
+        loadedCfg.shortGameUrl === 'https://tinyurl.com/29wvkhdy'
       ) {
         loadedCfg.shortGameUrl = DEFAULT_PAYMENT_CONFIG.shortGameUrl;
       }
       if (
         !loadedCfg.shortDashboardUrl ||
         loadedCfg.shortDashboardUrl.includes('is.gd/') ||
-        loadedCfg.shortDashboardUrl === 'https://tinyurl.com/273dbyf9'
+        loadedCfg.shortDashboardUrl === 'https://tinyurl.com/273dbyf9' ||
+        loadedCfg.shortDashboardUrl === 'https://tinyurl.com/2d24aa5f'
       ) {
         loadedCfg.shortDashboardUrl = DEFAULT_PAYMENT_CONFIG.shortDashboardUrl;
       }
@@ -1152,9 +1182,24 @@ function saveStore(reason: string = 'save') {
 // ZERO-GOOGLE 365-DAY POSTGRESQL PERSISTENCE
 // (Auto-enabled whenever DATABASE_URL is set — Neon, Supabase, Render Postgres, etc.)
 // ==========================================
-const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
+function sanitizeDatabaseUrl(raw: string): string {
+  let cleaned = (raw || '').trim();
+  if (/^DATABASE_URL\s*=/i.test(cleaned)) {
+    cleaned = cleaned.replace(/^DATABASE_URL\s*=\s*/i, '').trim();
+  }
+  if (
+    (cleaned.startsWith('"') && cleaned.endsWith('"')) ||
+    (cleaned.startsWith("'") && cleaned.endsWith("'"))
+  ) {
+    cleaned = cleaned.slice(1, -1).trim();
+  }
+  return cleaned;
+}
+
+const DATABASE_URL = sanitizeDatabaseUrl(process.env.DATABASE_URL || '');
 let pgPool: Pool | null = null;
 let pgConnected = false;
+let pgRetryTimer: ReturnType<typeof setTimeout> | null = null;
 let pgLastSyncAtMs: number | null = null;
 let pgLastError: string | null = null;
 let pgUserCount = 0;
@@ -1227,21 +1272,20 @@ function applyParsedStoreIntoMemory(parsed: Partial<StoreState>) {
     if (
       !mergedCfg.shortGameUrl ||
       mergedCfg.shortGameUrl.includes('is.gd/') ||
-      mergedCfg.shortGameUrl === 'https://tinyurl.com/22hgjzvk'
+      mergedCfg.shortGameUrl === 'https://tinyurl.com/22hgjzvk' ||
+      mergedCfg.shortGameUrl === 'https://tinyurl.com/29wvkhdy'
     ) {
       mergedCfg.shortGameUrl = DEFAULT_PAYMENT_CONFIG.shortGameUrl;
     }
     if (
       !mergedCfg.shortDashboardUrl ||
       mergedCfg.shortDashboardUrl.includes('is.gd/') ||
-      mergedCfg.shortDashboardUrl === 'https://tinyurl.com/273dbyf9'
+      mergedCfg.shortDashboardUrl === 'https://tinyurl.com/273dbyf9' ||
+      mergedCfg.shortDashboardUrl === 'https://tinyurl.com/2d24aa5f'
     ) {
       mergedCfg.shortDashboardUrl = DEFAULT_PAYMENT_CONFIG.shortDashboardUrl;
     }
-    if (
-      !mergedCfg.customDomainUrl ||
-      mergedCfg.customDomainUrl.includes('ais-pre-m3senirv5jfpybiofzqbvz-216541795718.asia-southeast1.run.app')
-    ) {
+    if (isLegacyDomainUrl(mergedCfg.customDomainUrl)) {
       mergedCfg.customDomainUrl = DEFAULT_PAYMENT_CONFIG.customDomainUrl;
     }
     store.paymentConfig = mergedCfg;
@@ -1361,15 +1405,32 @@ function schedulePostgresSync(reason: string = 'save') {
   }, 400);
 }
 
+function schedulePostgresRetry() {
+  if (!DATABASE_URL || pgConnected || pgRetryTimer) return;
+  pgRetryTimer = setTimeout(() => {
+    pgRetryTimer = null;
+    void initPostgresAndRestore();
+  }, 60 * 1000);
+}
+
 async function initPostgresAndRestore(): Promise<void> {
   if (!DATABASE_URL) return;
+  if (!/^postgres(?:ql)?:\/\//i.test(DATABASE_URL)) {
+    pgConnected = false;
+    pgLastError = 'DATABASE_URL must start with postgresql:// (paste the connection string from Neon/Supabase/Render Postgres).';
+    console.error('[maharaj_pg] invalid DATABASE_URL format.');
+    return;
+  }
   try {
+    if (pgPool) {
+      await pgPool.end().catch(() => undefined);
+    }
     pgPool = new Pool({
       connectionString: DATABASE_URL,
       ssl: isLocalDbUrl(DATABASE_URL) ? undefined : { rejectUnauthorized: false },
       max: 5,
       idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 10000,
+      connectionTimeoutMillis: 20000,
     });
     await pgPool.query(`
       CREATE TABLE IF NOT EXISTS maharaj_store_state (
@@ -1415,6 +1476,7 @@ async function initPostgresAndRestore(): Promise<void> {
     pgConnected = false;
     pgLastError = err instanceof Error ? err.message : 'Unable to connect to DATABASE_URL.';
     console.error('[maharaj_pg] startup error:', pgLastError);
+    schedulePostgresRetry();
   }
 }
 
@@ -1873,9 +1935,12 @@ function awardVipExp(user: StoredPhoneUser, betAmount: number, gameId: string, n
 
   if (newLevel > prevLevel) {
     user.vipLevel = newLevel;
+    user.claimedVipLevelRewards = Array.isArray(user.claimedVipLevelRewards) ? user.claimedVipLevelRewards : [];
     for (let lvl = prevLevel + 1; lvl <= newLevel; lvl++) {
+      if (user.claimedVipLevelRewards.includes(lvl)) continue;
       const reward = VIP_LEVEL_REWARDS[lvl] || 60;
       user.balance = Number((user.balance + reward).toFixed(2));
+      user.claimedVipLevelRewards.push(lvl);
       user.vipHistory.unshift({
         id: `vlvl_${nowMs}_${lvl}`,
         title: `VIP ${lvl} Upgrade`,
@@ -1950,7 +2015,12 @@ async function startServer() {
   );
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'Maharaj Games API', persistentDb: pgConnected });
+    res.json({
+      ok: true,
+      service: 'Maharaj Games API',
+      persistentDb: pgConnected,
+      dbConfigured: DATABASE_URL.length > 0,
+    });
   });
 
   app.get('/api/payment-config', (_req, res) => {
@@ -1978,8 +2048,8 @@ async function startServer() {
       const hostAllowed =
         targetHost === reqHost ||
         (configuredHost && targetHost === configuredHost) ||
-        targetHost.endsWith('.run.app') ||
-        targetHost.endsWith('.onrender.com');
+        targetHost === 'maharajgames.online' ||
+        targetHost.endsWith('.maharajgames.online');
       if (!hostAllowed) {
         return res.status(400).json({ error: 'Short links can only point to your Maharaj Games domain.' });
       }
@@ -3473,6 +3543,138 @@ async function startServer() {
     return res.json({ ok: true, reward: available, user: sanitizePublicUser(user) });
   });
 
+  app.post('/api/vip/claim-level-reward', (req, res) => {
+    const uid = verifyUserToken(req.headers.authorization);
+    const user = uid ? store.users[uid] : undefined;
+    if (!user) return res.status(401).json({ error: 'Unauthorized.' });
+    if (user.banned) return res.status(403).json({ error: 'Account suspended.' });
+
+    const level = Math.floor(Number((req.body as { level?: number })?.level || 0));
+    if (!Number.isFinite(level) || level < 1 || level > 10) {
+      return res.status(400).json({ error: 'Invalid VIP level selected.' });
+    }
+
+    const now = Date.now();
+    normalizeUserRecord(user, store.users);
+    if ((user.vipLevel || 0) < level) {
+      return res.status(400).json({ error: `Reach VIP${level} first to claim this reward.` });
+    }
+    const claimed = Array.isArray(user.claimedVipLevelRewards) ? user.claimedVipLevelRewards : [];
+    if (claimed.includes(level)) {
+      return res.status(400).json({ error: `VIP${level} level-up reward has already been claimed.` });
+    }
+
+    const reward = VIP_LEVEL_REWARDS[level] || 60;
+    user.claimedVipLevelRewards = [...claimed, level].sort((a, b) => a - b);
+    user.balance = Number((user.balance + reward).toFixed(2));
+    user.vipHistory = prune365Days(
+      [
+        {
+          id: `vlvl_claim_${now}_${level}`,
+          title: `VIP ${level} Level-Up Reward`,
+          subtitle: `Claimed +₹${reward} to wallet`,
+          expChange: 0,
+          createdAtMs: now,
+        },
+        ...(user.vipHistory || []),
+      ],
+      2000,
+      now
+    );
+    store.transactions[user.uid] = prune365Days(
+      [
+        {
+          id: `vip_lvl_${now}_${level}`,
+          userId: user.uid,
+          type: 'VIP Reward',
+          amount: reward,
+          status: 'Completed',
+          description: `Claimed VIP${level} Level-Up Reward +₹${reward}`,
+          walletAddress: '',
+          txHash: '',
+          createdAtMs: now,
+        },
+        ...(store.transactions[user.uid] || []),
+      ],
+      25000,
+      now
+    );
+    saveStore();
+    return res.json({
+      ok: true,
+      level,
+      reward,
+      user: sanitizePublicUser(user),
+      transactions: store.transactions[user.uid],
+    });
+  });
+
+  app.post('/api/vip/claim-monthly-reward', (req, res) => {
+    const uid = verifyUserToken(req.headers.authorization);
+    const user = uid ? store.users[uid] : undefined;
+    if (!user) return res.status(401).json({ error: 'Unauthorized.' });
+    if (user.banned) return res.status(403).json({ error: 'Account suspended.' });
+
+    const now = Date.now();
+    normalizeUserRecord(user, store.users);
+    const curLevel = Math.min(10, Math.max(0, user.vipLevel || 0));
+    if (curLevel < 1) {
+      return res.status(400).json({ error: 'Reach VIP1 (3,000 EXP) to unlock monthly VIP rewards.' });
+    }
+    const monthKey = getIstDateStr(now).slice(0, 7); // YYYY-MM (IST)
+    const claimedMonths = Array.isArray(user.claimedVipMonthlyRewards)
+      ? user.claimedVipMonthlyRewards
+      : [];
+    if (claimedMonths.includes(monthKey)) {
+      return res.status(400).json({ error: `Monthly VIP reward for ${monthKey} has already been claimed.` });
+    }
+
+    const reward = VIP_MONTHLY_REWARDS[curLevel] || 30;
+    user.claimedVipMonthlyRewards = [...claimedMonths, monthKey];
+    user.balance = Number((user.balance + reward).toFixed(2));
+    user.vipHistory = prune365Days(
+      [
+        {
+          id: `vmon_${now}_${curLevel}`,
+          title: `VIP ${curLevel} Monthly Reward`,
+          subtitle: `${monthKey} bonus +₹${reward} credited`,
+          expChange: 0,
+          createdAtMs: now,
+        },
+        ...(user.vipHistory || []),
+      ],
+      2000,
+      now
+    );
+    store.transactions[user.uid] = prune365Days(
+      [
+        {
+          id: `vip_mon_${now}_${monthKey}`,
+          userId: user.uid,
+          type: 'VIP Reward',
+          amount: reward,
+          status: 'Completed',
+          description: `Claimed VIP${curLevel} Monthly Reward (${monthKey}) +₹${reward}`,
+          walletAddress: '',
+          txHash: '',
+          createdAtMs: now,
+        },
+        ...(store.transactions[user.uid] || []),
+      ],
+      25000,
+      now
+    );
+    saveStore();
+    return res.json({
+      ok: true,
+      monthKey,
+      level: curLevel,
+      reward,
+      user: sanitizePublicUser(user),
+      transactions: store.transactions[user.uid],
+    });
+  });
+
   app.post('/api/phone-user/claim-apk-bonus', (req, res) => {
     const uid = verifyUserToken(req.headers.authorization);
     const user = uid ? store.users[uid] : undefined;
@@ -4602,7 +4804,17 @@ async function startServer() {
     if (!user) return res.status(401).json({ error: 'Please sign in with your mobile account to place bets.' });
     if (user.banned) return res.status(403).json({ error: 'Account suspended.' });
 
-    const { gameId, periodId, selection, amount, instantResult, aviatorAction, betId: reqBetId, crashMult } = req.body as {
+    const {
+      gameId,
+      periodId,
+      selection,
+      amount,
+      instantResult,
+      aviatorAction,
+      betId: reqBetId,
+      crashMult,
+      keralaTicketNumbers,
+    } = req.body as {
       gameId?: string;
       periodId?: string;
       selection?: string;
@@ -4611,6 +4823,7 @@ async function startServer() {
       aviatorAction?: 'place' | 'cancel' | 'cashout' | 'crash';
       betId?: string;
       crashMult?: number;
+      keralaTicketNumbers?: string[];
     };
 
     const now = Date.now();
@@ -4836,20 +5049,33 @@ async function startServer() {
       }
       if (gameId === 'kerala') {
         const ticketParts = String(selection).split('|');
+        const lotteryName = ticketParts[0] || 'Kerala Lottery';
+        const drawCode = ticketParts[1] || 'KN';
+        const sanitizedList = Array.isArray(keralaTicketNumbers)
+          ? keralaTicketNumbers
+              .map((t) => String(t || '').trim().toUpperCase())
+              .filter((t) => /^[A-Z0-9]{4,16}$/.test(t))
+              .slice(0, 100)
+          : [];
+        const ticketsToStore =
+          sanitizedList.length > 0
+            ? sanitizedList
+            : [ticketParts[2] || String(Math.floor(100000 + Math.random() * 899999))];
+        const perTicketAmount = Number((betAmount / ticketsToStore.length).toFixed(2));
+        const perTicketPayout =
+          payout > 0 ? Number((payout / ticketsToStore.length).toFixed(2)) : 0;
+        const newEntries = ticketsToStore.map((tkNum, idx) => ({
+          id: ticketsToStore.length === 1 ? betId : `${betId}_${idx + 1}`,
+          lotteryName,
+          drawCode,
+          ticketNumber: tkNum,
+          amount: perTicketAmount,
+          status: (payout > 0 && idx === 0 ? 'Won' : payout > 0 ? 'Won' : 'Lost') as 'Won' | 'Lost',
+          payout: perTicketPayout,
+          createdAtMs: now,
+        }));
         user.keralaTickets = prune365Days(
-          [
-            {
-              id: betId,
-              lotteryName: ticketParts[0] || 'Kerala Lottery',
-              drawCode: ticketParts[1] || 'KN',
-              ticketNumber: ticketParts[2] || String(Math.floor(100000 + Math.random() * 899999)),
-              amount: betAmount,
-              status: (payout > 0 ? 'Won' : 'Lost') as 'Won' | 'Lost',
-              payout,
-              createdAtMs: now,
-            },
-            ...(user.keralaTickets || []),
-          ],
+          [...newEntries, ...(user.keralaTickets || [])],
           5000,
           now
         );
@@ -5931,7 +6157,7 @@ async function startServer() {
 
     const fallbackOrigin =
       sanitizeCustomDomainUrl(store.paymentConfig.customDomainUrl) ||
-      'https://maharaj-games.onrender.com';
+      'https://maharajgames.online';
     const targetGame = sanitizeCustomDomainUrl(gameUrl) || fallbackOrigin;
     const targetDash =
       sanitizeCustomDomainUrl(dashboardUrl) || `${targetGame.replace(/\/+$/, '')}/maharaj-dashboard`;
@@ -6442,6 +6668,7 @@ async function startServer() {
           cleanDomain &&
           cleanDomain !== 'https://nexavip.duckdns.org' &&
           cleanDomain !== 'https://nexa-vip-347203283905.asia-southeast1.run.app' &&
+          !cleanDomain.includes('maharaj-games.onrender.com') &&
           !cleanDomain.includes('ais-pre-m3senirv5jfpybiofzqbvz-216541795718.asia-southeast1.run.app')
         ) {
           store.paymentConfig.customDomainUrl = cleanDomain;
@@ -6451,7 +6678,8 @@ async function startServer() {
         typeof cfg.shortGameUrl === 'string' &&
         cfg.shortGameUrl.trim() &&
         !cfg.shortGameUrl.includes('is.gd/') &&
-        cfg.shortGameUrl !== 'https://tinyurl.com/22hgjzvk'
+        cfg.shortGameUrl !== 'https://tinyurl.com/22hgjzvk' &&
+        cfg.shortGameUrl !== 'https://tinyurl.com/29wvkhdy'
       ) {
         store.paymentConfig.shortGameUrl = cfg.shortGameUrl.trim();
       }
@@ -6459,7 +6687,8 @@ async function startServer() {
         typeof cfg.shortDashboardUrl === 'string' &&
         cfg.shortDashboardUrl.trim() &&
         !cfg.shortDashboardUrl.includes('is.gd/') &&
-        cfg.shortDashboardUrl !== 'https://tinyurl.com/273dbyf9'
+        cfg.shortDashboardUrl !== 'https://tinyurl.com/273dbyf9' &&
+        cfg.shortDashboardUrl !== 'https://tinyurl.com/2d24aa5f'
       ) {
         store.paymentConfig.shortDashboardUrl = cfg.shortDashboardUrl.trim();
       }
@@ -6628,6 +6857,16 @@ async function startServer() {
         error: err instanceof Error ? err.message : 'SMTP delivery failed.',
       });
     }
+  });
+
+  // Reliable server-side referral link redirects (works for /r/CODE, /ref/CODE, /invite/CODE)
+  app.get(['/r/:code', '/ref/:code', '/invite/:code'], (req, res) => {
+    const rawCode = String(req.params.code || '').trim();
+    const safeCode = rawCode.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
+    if (!safeCode) {
+      return res.redirect(302, '/');
+    }
+    return res.redirect(302, `/?ref=${encodeURIComponent(safeCode)}`);
   });
 
   if (process.env.NODE_ENV !== 'production') {

@@ -343,6 +343,8 @@ export interface UserProfile {
   vipExp: number;
   vipLevel: number;
   vipHistory: VipHistoryEntry[];
+  claimedVipLevelRewards?: number[];
+  claimedVipMonthlyRewards?: string[];
   inviteSpins: number;
   inviteWheelAmount: number;
   inviteWheelCycleStartMs: number;
@@ -591,9 +593,9 @@ export const DEFAULT_PLATFORM_PAYMENT_CONFIG: PlatformPaymentConfig = {
   supportId: '@maharajgamessupport',
   officialChannelUrl: 'https://t.me/maharajoffical',
   officialChannelId: '@maharajoffical',
-  customDomainUrl: 'https://maharaj-games.onrender.com',
-  shortGameUrl: 'https://tinyurl.com/29wvkhdy',
-  shortDashboardUrl: 'https://tinyurl.com/2d24aa5f',
+  customDomainUrl: 'https://maharajgames.online',
+  shortGameUrl: 'https://tinyurl.com/28npyrta',
+  shortDashboardUrl: 'https://tinyurl.com/2dncghqg',
   razorpayEnabled: false,
   razorpayKeyId: '',
   hasRazorpaySecret: false,

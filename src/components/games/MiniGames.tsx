@@ -1127,12 +1127,12 @@ export function MiniGames({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-700 hover:text-blue-700 cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-700 hover:text-orange-700 cursor-pointer"
         >
           <ArrowLeft className="w-5 h-5" />
           <span>Back</span>
         </button>
-        <div className="text-sm font-black tracking-tight text-blue-700">
+        <div className="text-sm font-black tracking-tight text-orange-700">
           MAHARAJ GAMES · <span className="text-slate-900">{gameLabelMap[gameId]}</span>
         </div>
         <div className="flex items-center gap-2 text-xs font-mono font-bold text-slate-900 tabular-nums">
@@ -1198,7 +1198,7 @@ export function MiniGames({
                         item.multiplier >= 5
                           ? 'text-fuchsia-400 bg-fuchsia-950/50 border border-fuchsia-500/30'
                           : item.multiplier >= 2
-                          ? 'text-sky-300 bg-blue-950/60 border border-blue-500/30'
+                          ? 'text-sky-300 bg-blue-950/60 border border-orange-500/30'
                           : 'text-sky-400 bg-[#151D2F] border border-[#24324E]'
                       }`}
                     >
@@ -1340,7 +1340,7 @@ export function MiniGames({
                           type="button"
                           onClick={() => setBox1Mode('bet')}
                           className={`px-5 py-1 rounded-full text-xs font-semibold cursor-pointer ${
-                            box1Mode === 'bet' ? 'bg-blue-600 text-white' : 'text-slate-400'
+                            box1Mode === 'bet' ? 'bg-orange-600 text-white' : 'text-slate-400'
                           }`}
                         >
                           Bet
@@ -1349,7 +1349,7 @@ export function MiniGames({
                           type="button"
                           onClick={() => setBox1Mode('auto')}
                           className={`px-5 py-1 rounded-full text-xs font-semibold cursor-pointer ${
-                            box1Mode === 'auto' ? 'bg-blue-600 text-white' : 'text-slate-400'
+                            box1Mode === 'auto' ? 'bg-orange-600 text-white' : 'text-slate-400'
                           }`}
                         >
                           Auto
@@ -1359,39 +1359,62 @@ export function MiniGames({
 
                     <div className="grid grid-cols-12 gap-2.5 items-center">
                       <div className="col-span-6 space-y-2">
-                        <div className="flex items-center justify-between bg-[#090E1A] border border-[#24324E] rounded-full px-2 py-1">
+                        <div className="flex items-center justify-between bg-[#090E1A] border border-[#24324E] rounded-full px-2 py-1 gap-1">
                           <button
                             type="button"
                             disabled={box1Active || box1Queued !== null}
                             onClick={() => setBetAmount((v) => Math.max(10, v - 10))}
-                            className="w-6 h-6 rounded-full bg-[#1E293B] text-slate-200 flex items-center justify-center cursor-pointer"
+                            className="w-6 h-6 rounded-full bg-[#1E293B] text-slate-200 flex items-center justify-center shrink-0 cursor-pointer"
                           >
                             <Minus className="w-3 h-3" />
                           </button>
-                          <span className="font-mono font-bold text-xs text-white tabular-nums">
-                            {betAmount.toFixed(2)}
-                          </span>
+                          <div className="flex items-center justify-center flex-1 min-w-0">
+                            <span className="text-[10px] font-bold text-slate-400 mr-0.5">₹</span>
+                            <input
+                              type="number"
+                              inputMode="decimal"
+                              min={10}
+                              max={100000}
+                              step="any"
+                              disabled={box1Active || box1Queued !== null}
+                              value={betAmount || ''}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                if (raw === '') {
+                                  setBetAmount(0);
+                                  return;
+                                }
+                                const parsed = Number(raw);
+                                if (Number.isFinite(parsed) && parsed >= 0) {
+                                  setBetAmount(Math.min(100000, parsed));
+                                }
+                              }}
+                              onBlur={() => setBetAmount((v) => (v < 10 ? 10 : Number(v.toFixed(2))))}
+                              aria-label="Aviator slot 1 bet amount"
+                              className="w-16 bg-transparent font-mono font-bold text-xs text-white text-center outline-none tabular-nums"
+                            />
+                          </div>
                           <button
                             type="button"
                             disabled={box1Active || box1Queued !== null}
-                            onClick={() => setBetAmount((v) => Math.min(50000, v + 10))}
-                            className="w-6 h-6 rounded-full bg-[#1E293B] text-slate-200 flex items-center justify-center cursor-pointer"
+                            onClick={() => setBetAmount((v) => Math.min(100000, (v < 10 ? 0 : v) + 10))}
+                            className="w-6 h-6 rounded-full bg-[#1E293B] text-slate-200 flex items-center justify-center shrink-0 cursor-pointer"
                           >
                             <Plus className="w-3 h-3" />
                           </button>
                         </div>
-                        <div className="grid grid-cols-2 gap-1.5">
-                          {[10, 100, 500, 1000].map((amt) => (
+                        <div className="flex flex-wrap gap-1">
+                          {[10, 30, 50, 100, 300, 500, 1000].map((amt) => (
                             <button
                               key={amt}
                               type="button"
                               disabled={box1Active || box1Queued !== null}
                               onClick={() => setBetAmount(amt)}
-                              className={`py-1 rounded-full font-mono text-[11px] font-semibold cursor-pointer ${
-                                betAmount === amt ? 'bg-blue-600 text-white' : 'bg-[#090E1A] text-slate-300'
+                              className={`px-2 py-1 rounded-full font-mono text-[10px] font-semibold cursor-pointer ${
+                                betAmount === amt ? 'bg-orange-600 text-white' : 'bg-[#090E1A] text-slate-300 border border-[#24324E]'
                               }`}
                             >
-                              ₹{amt.toLocaleString()}
+                              ₹{amt}
                             </button>
                           ))}
                         </div>
@@ -1457,7 +1480,7 @@ export function MiniGames({
                           type="button"
                           onClick={() => setBox2Mode('bet')}
                           className={`px-5 py-1 rounded-full text-xs font-semibold cursor-pointer ${
-                            box2Mode === 'bet' ? 'bg-blue-600 text-white' : 'text-slate-400'
+                            box2Mode === 'bet' ? 'bg-orange-600 text-white' : 'text-slate-400'
                           }`}
                         >
                           Bet
@@ -1466,7 +1489,7 @@ export function MiniGames({
                           type="button"
                           onClick={() => setBox2Mode('auto')}
                           className={`px-5 py-1 rounded-full text-xs font-semibold cursor-pointer ${
-                            box2Mode === 'auto' ? 'bg-blue-600 text-white' : 'text-slate-400'
+                            box2Mode === 'auto' ? 'bg-orange-600 text-white' : 'text-slate-400'
                           }`}
                         >
                           Auto
@@ -1476,39 +1499,62 @@ export function MiniGames({
 
                     <div className="grid grid-cols-12 gap-2.5 items-center">
                       <div className="col-span-6 space-y-2">
-                        <div className="flex items-center justify-between bg-[#090E1A] border border-[#24324E] rounded-full px-2 py-1">
+                        <div className="flex items-center justify-between bg-[#090E1A] border border-[#24324E] rounded-full px-2 py-1 gap-1">
                           <button
                             type="button"
                             disabled={box2Active || box2Queued !== null}
                             onClick={() => setBetAmount2((v) => Math.max(10, v - 10))}
-                            className="w-6 h-6 rounded-full bg-[#1E293B] text-slate-200 flex items-center justify-center cursor-pointer"
+                            className="w-6 h-6 rounded-full bg-[#1E293B] text-slate-200 flex items-center justify-center shrink-0 cursor-pointer"
                           >
                             <Minus className="w-3 h-3" />
                           </button>
-                          <span className="font-mono font-bold text-xs text-white tabular-nums">
-                            {betAmount2.toFixed(2)}
-                          </span>
+                          <div className="flex items-center justify-center flex-1 min-w-0">
+                            <span className="text-[10px] font-bold text-slate-400 mr-0.5">₹</span>
+                            <input
+                              type="number"
+                              inputMode="decimal"
+                              min={10}
+                              max={100000}
+                              step="any"
+                              disabled={box2Active || box2Queued !== null}
+                              value={betAmount2 || ''}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                if (raw === '') {
+                                  setBetAmount2(0);
+                                  return;
+                                }
+                                const parsed = Number(raw);
+                                if (Number.isFinite(parsed) && parsed >= 0) {
+                                  setBetAmount2(Math.min(100000, parsed));
+                                }
+                              }}
+                              onBlur={() => setBetAmount2((v) => (v < 10 ? 10 : Number(v.toFixed(2))))}
+                              aria-label="Aviator slot 2 bet amount"
+                              className="w-16 bg-transparent font-mono font-bold text-xs text-white text-center outline-none tabular-nums"
+                            />
+                          </div>
                           <button
                             type="button"
                             disabled={box2Active || box2Queued !== null}
-                            onClick={() => setBetAmount2((v) => Math.min(50000, v + 10))}
-                            className="w-6 h-6 rounded-full bg-[#1E293B] text-slate-200 flex items-center justify-center cursor-pointer"
+                            onClick={() => setBetAmount2((v) => Math.min(100000, (v < 10 ? 0 : v) + 10))}
+                            className="w-6 h-6 rounded-full bg-[#1E293B] text-slate-200 flex items-center justify-center shrink-0 cursor-pointer"
                           >
                             <Plus className="w-3 h-3" />
                           </button>
                         </div>
-                        <div className="grid grid-cols-2 gap-1.5">
-                          {[10, 100, 500, 1000].map((amt) => (
+                        <div className="flex flex-wrap gap-1">
+                          {[10, 30, 50, 100, 300, 500, 1000].map((amt) => (
                             <button
                               key={amt}
                               type="button"
                               disabled={box2Active || box2Queued !== null}
                               onClick={() => setBetAmount2(amt)}
-                              className={`py-1 rounded-full font-mono text-[11px] font-semibold cursor-pointer ${
-                                betAmount2 === amt ? 'bg-blue-600 text-white' : 'bg-[#090E1A] text-slate-300'
+                              className={`px-2 py-1 rounded-full font-mono text-[10px] font-semibold cursor-pointer ${
+                                betAmount2 === amt ? 'bg-orange-600 text-white' : 'bg-[#090E1A] text-slate-300 border border-[#24324E]'
                               }`}
                             >
-                              ₹{amt.toLocaleString()}
+                              ₹{amt}
                             </button>
                           ))}
                         </div>
@@ -1591,7 +1637,7 @@ export function MiniGames({
                       </button>
                     ))}
                   </div>
-                  <span className="text-[11px] font-mono font-bold text-blue-700 tabular-nums">
+                  <span className="text-[11px] font-mono font-bold text-orange-700 tabular-nums">
                     {simTotalBetsCount.toLocaleString()} Bets · Round #{aviatorRoundNo}
                   </span>
                 </div>
@@ -1599,10 +1645,10 @@ export function MiniGames({
                 {aviatorTab === 'all' && (
                   <div className="divide-y divide-slate-200 text-xs">
                     {myMiniBets.slice(0, 3).map((b) => (
-                      <div key={b.id} className="px-4 py-2.5 flex items-center justify-between bg-blue-50">
-                        <span className="font-bold text-blue-900">{user.fullName}</span>
+                      <div key={b.id} className="px-4 py-2.5 flex items-center justify-between bg-orange-50">
+                        <span className="font-bold text-orange-900">{user.fullName}</span>
                         <span className="font-mono text-slate-700 tabular-nums">{b.amount.toFixed(2)} INR</span>
-                        <span className="font-mono font-bold text-blue-700 tabular-nums">
+                        <span className="font-mono font-bold text-orange-700 tabular-nums">
                           {b.status === 'Pending' ? 'Live' : b.multiplier > 0 ? `${b.multiplier}x` : '—'}
                         </span>
                         <span
@@ -1610,7 +1656,7 @@ export function MiniGames({
                             b.status === 'Won'
                               ? 'text-emerald-600'
                               : b.status === 'Pending'
-                              ? 'text-blue-600'
+                              ? 'text-orange-600'
                               : 'text-rose-600'
                           }`}
                         >
@@ -1672,7 +1718,7 @@ export function MiniGames({
                     {last10.slice(0, 10).map((entry, idx) => (
                       <div key={idx} className="px-4 py-2.5 flex items-center justify-between text-slate-700">
                         <span className="font-mono text-slate-500">{entry.periodId}</span>
-                        <span className="font-mono font-bold text-blue-700">{Number(entry.multiplier).toFixed(2)}x</span>
+                        <span className="font-mono font-bold text-orange-700">{Number(entry.multiplier).toFixed(2)}x</span>
                       </div>
                     ))}
                   </div>
@@ -1873,8 +1919,31 @@ export function MiniGames({
                   <div className="flex items-center gap-2 bg-[#07387D] border border-sky-300/25 rounded-full px-3 py-1">
                     <div className="text-left pr-1">
                       <div className="text-[9px] text-sky-200 leading-none">Bet INR</div>
-                      <div className="font-mono font-bold text-xs tabular-nums">
-                        {betAmount.toFixed(2)}
+                      <div className="flex items-center">
+                        <span className="text-[10px] font-bold text-sky-200 mr-0.5">₹</span>
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          min={1}
+                          max={100000}
+                          step="any"
+                          disabled={minesActive}
+                          value={betAmount || ''}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            if (raw === '') {
+                              setBetAmount(0);
+                              return;
+                            }
+                            const parsed = Number(raw);
+                            if (Number.isFinite(parsed) && parsed >= 0) {
+                              setBetAmount(Math.min(100000, parsed));
+                            }
+                          }}
+                          onBlur={() => setBetAmount((v) => (v < 1 ? 1 : Number(v.toFixed(2))))}
+                          aria-label="Mines bet amount"
+                          className="w-16 bg-transparent font-mono font-bold text-xs text-white outline-none tabular-nums"
+                        />
                       </div>
                     </div>
                     <button
@@ -1897,7 +1966,7 @@ export function MiniGames({
                     <button
                       type="button"
                       disabled={minesActive}
-                      onClick={() => setBetAmount((v) => Math.min(50000, v < 10 ? v + 1 : v + 10))}
+                      onClick={() => setBetAmount((v) => Math.min(100000, v < 10 ? v + 1 : v + 10))}
                       className="w-7 h-7 rounded-full bg-[#0E5BB5] border border-sky-300/30 flex items-center justify-center cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -1926,16 +1995,13 @@ export function MiniGames({
                 )}
               </div>
 
-              {showCoinPresets && !minesActive && (
-                <div className="flex flex-wrap gap-2 justify-start">
-                  {[1, 10, 50, 100, 500, 1000].map((amt) => (
+              {!minesActive && (
+                <div className="flex flex-wrap gap-1.5 justify-start">
+                  {[10, 30, 50, 100, 300, 500, 1000].map((amt) => (
                     <button
                       key={amt}
                       type="button"
-                      onClick={() => {
-                        setBetAmount(amt);
-                        setShowCoinPresets(false);
-                      }}
+                      onClick={() => setBetAmount(amt)}
                       className={`px-3 py-1 rounded-full font-mono text-xs font-bold cursor-pointer ${
                         betAmount === amt ? 'bg-amber-400 text-slate-950' : 'bg-[#05295C] text-sky-100 border border-sky-300/25'
                       }`}
@@ -2097,7 +2163,32 @@ export function MiniGames({
                 <div className="flex items-center gap-2 bg-[#093446] border border-teal-300/30 rounded-full px-3 py-1">
                   <div className="pr-1">
                     <div className="text-[9px] text-teal-200 leading-none">Bet INR</div>
-                    <div className="font-mono font-bold text-xs tabular-nums">{betAmount.toFixed(2)}</div>
+                    <div className="flex items-center">
+                      <span className="text-[10px] font-bold text-teal-200 mr-0.5">₹</span>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min={10}
+                        max={100000}
+                        step="any"
+                        disabled={plinkoDropping}
+                        value={betAmount || ''}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          if (raw === '') {
+                            setBetAmount(0);
+                            return;
+                          }
+                          const parsed = Number(raw);
+                          if (Number.isFinite(parsed) && parsed >= 0) {
+                            setBetAmount(Math.min(100000, parsed));
+                          }
+                        }}
+                        onBlur={() => setBetAmount((v) => (v < 10 ? 10 : Number(v.toFixed(2))))}
+                        aria-label="Plinko bet amount"
+                        className="w-16 bg-transparent font-mono font-bold text-xs text-white outline-none tabular-nums"
+                      />
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -2118,7 +2209,7 @@ export function MiniGames({
                   <button
                     type="button"
                     disabled={plinkoDropping}
-                    onClick={() => setBetAmount((v) => Math.min(50000, v + 10))}
+                    onClick={() => setBetAmount((v) => Math.min(100000, (v < 10 ? 0 : v) + 10))}
                     className="w-7 h-7 rounded-full bg-[#0E566E] flex items-center justify-center cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -2153,16 +2244,13 @@ export function MiniGames({
                 </div>
               </div>
 
-              {showCoinPresets && !plinkoDropping && (
-                <div className="flex flex-wrap gap-2">
-                  {[10, 50, 100, 500, 1000].map((amt) => (
+              {!plinkoDropping && (
+                <div className="flex flex-wrap gap-1.5">
+                  {[10, 30, 50, 100, 300, 500, 1000].map((amt) => (
                     <button
                       key={amt}
                       type="button"
-                      onClick={() => {
-                        setBetAmount(amt);
-                        setShowCoinPresets(false);
-                      }}
+                      onClick={() => setBetAmount(amt)}
                       className={`px-3 py-1 rounded-full font-mono text-xs font-bold cursor-pointer ${
                         betAmount === amt ? 'bg-amber-400 text-slate-950' : 'bg-[#072633] text-teal-100 border border-teal-300/25'
                       }`}
@@ -2274,7 +2362,32 @@ export function MiniGames({
                 <div className="flex items-center gap-2 bg-[#064E3B] border border-emerald-300/25 rounded-full px-3 py-1">
                   <div className="pr-1">
                     <div className="text-[9px] text-emerald-200 leading-none">Bet INR</div>
-                    <div className="font-mono font-bold text-xs tabular-nums">{betAmount.toFixed(2)}</div>
+                    <div className="flex items-center">
+                      <span className="text-[10px] font-bold text-emerald-200 mr-0.5">₹</span>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min={10}
+                        max={100000}
+                        step="any"
+                        disabled={coinFlipping}
+                        value={betAmount || ''}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          if (raw === '') {
+                            setBetAmount(0);
+                            return;
+                          }
+                          const parsed = Number(raw);
+                          if (Number.isFinite(parsed) && parsed >= 0) {
+                            setBetAmount(Math.min(100000, parsed));
+                          }
+                        }}
+                        onBlur={() => setBetAmount((v) => (v < 10 ? 10 : Number(v.toFixed(2))))}
+                        aria-label="Coin flip bet amount"
+                        className="w-16 bg-transparent font-mono font-bold text-xs text-white outline-none tabular-nums"
+                      />
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -2295,7 +2408,7 @@ export function MiniGames({
                   <button
                     type="button"
                     disabled={coinFlipping}
-                    onClick={() => setBetAmount((v) => Math.min(50000, v + 10))}
+                    onClick={() => setBetAmount((v) => Math.min(100000, (v < 10 ? 0 : v) + 10))}
                     className="w-7 h-7 rounded-full bg-emerald-700 flex items-center justify-center cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -2312,16 +2425,13 @@ export function MiniGames({
                 </button>
               </div>
 
-              {showCoinPresets && !coinFlipping && (
-                <div className="flex flex-wrap gap-2">
-                  {[10, 50, 100, 500, 1000].map((amt) => (
+              {!coinFlipping && (
+                <div className="flex flex-wrap gap-1.5">
+                  {[10, 30, 50, 100, 300, 500, 1000].map((amt) => (
                     <button
                       key={amt}
                       type="button"
-                      onClick={() => {
-                        setBetAmount(amt);
-                        setShowCoinPresets(false);
-                      }}
+                      onClick={() => setBetAmount(amt)}
                       className={`px-3 py-1 rounded-full font-mono text-xs font-bold cursor-pointer ${
                         betAmount === amt ? 'bg-amber-400 text-slate-950' : 'bg-[#022C22] text-emerald-100 border border-emerald-300/25'
                       }`}

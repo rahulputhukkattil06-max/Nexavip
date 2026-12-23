@@ -571,18 +571,18 @@ function MaharajGamesApp() {
 
   if (activePage === 'admin') {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] p-4 sm:p-6">
+      <div className="min-h-screen bg-[#FFF7ED] text-[#1C1917] p-4 sm:p-6">
         <div className="max-w-6xl mx-auto space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-orange-200 pb-4">
             <div className="flex items-center gap-3">
               <img
                 src={appearance.logoUrl}
                 alt={appearance.siteName}
                 referrerPolicy="no-referrer"
-                className="w-10 h-10 rounded-xl object-cover border border-blue-200 shadow-sm"
+                className="w-10 h-10 rounded-xl object-cover border border-orange-300 shadow-sm"
               />
               <div>
-                <span className="text-lg font-extrabold text-[#0F172A] block leading-tight">
+                <span className="text-lg font-extrabold text-[#1C1917] block leading-tight">
                   Maharaj Games · Owner Dashboard
                 </span>
                 <span className="text-[11px] text-slate-500">
@@ -593,7 +593,7 @@ function MaharajGamesApp() {
             <button
               type="button"
               onClick={() => navigateTo('home')}
-              className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-[#1D4ED8] hover:bg-blue-50 shadow-xs cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-white border border-orange-200 text-xs font-bold text-[#EA580C] hover:bg-orange-50 shadow-xs cursor-pointer"
             >
               {phoneToken ? 'Open Member App' : 'Member Sign In'}
             </button>
@@ -608,7 +608,7 @@ function MaharajGamesApp() {
 
   if (checkingSession) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] text-slate-600 flex items-center justify-center text-sm font-medium">
+      <div className="min-h-screen bg-[#FFF7ED] text-[#C2410C] flex items-center justify-center text-sm font-semibold">
         Loading Maharaj Games...
       </div>
     );
@@ -649,7 +649,7 @@ function MaharajGamesApp() {
 
   if (!userProfile) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] text-slate-600 flex items-center justify-center text-sm font-medium">
+      <div className="min-h-screen bg-[#FFF7ED] text-[#C2410C] flex items-center justify-center text-sm font-semibold">
         Loading Maharaj Games...
       </div>
     );
@@ -657,17 +657,17 @@ function MaharajGamesApp() {
 
   if (userProfile.banned) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-[#FFF7ED] text-[#1C1917] flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-white border border-red-200 rounded-2xl p-6 space-y-4 text-center shadow-lg">
           <Ban className="w-10 h-10 text-red-500 mx-auto" />
-          <h1 className="text-xl font-bold text-[#0F172A]">Account Suspended</h1>
+          <h1 className="text-xl font-bold text-[#1C1917]">Account Suspended</h1>
           <p className="text-sm text-slate-600">
             This account has been suspended by an administrator. Contact customer service if you believe this is an error.
           </p>
           <button
             type="button"
             onClick={() => void handleSignOut()}
-            className="px-4 py-2 rounded-lg bg-[#1D4ED8] text-white text-sm font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-lg royal-blue-gradient text-white text-sm font-semibold cursor-pointer"
           >
             Sign Out
           </button>
@@ -706,17 +706,17 @@ function MaharajGamesApp() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#FFF7ED] text-[#1C1917] flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white border-r border-slate-200">
-        <div className="px-6 py-5 border-b border-slate-200 flex items-center gap-3">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white border-r border-orange-100 shadow-sm">
+        <div className="px-6 py-5 border-b border-orange-100 flex items-center gap-3 royal-blue-gradient text-white">
           <img
             src={appearance.logoUrl}
             alt={appearance.siteName}
             referrerPolicy="no-referrer"
-            className="w-10 h-10 rounded-xl object-cover border border-blue-200 shrink-0 shadow-xs"
+            className="w-10 h-10 rounded-xl object-cover border-2 border-white/80 shrink-0 shadow-xs bg-white"
           />
-          <span className="text-lg font-extrabold text-[#1E3A8A] tracking-tight truncate">
+          <span className="text-lg font-extrabold text-white tracking-tight truncate">
             {appearance.siteName}
           </span>
         </div>
@@ -733,7 +733,7 @@ function MaharajGamesApp() {
                 className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   active
                     ? 'royal-blue-gradient text-white font-bold shadow-sm'
-                    : 'text-slate-600 hover:text-[#1D4ED8] hover:bg-blue-50'
+                    : 'text-slate-600 hover:text-[#EA580C] hover:bg-orange-50'
                 }`}
               >
                 <span className="flex items-center gap-3">
@@ -750,11 +750,11 @@ function MaharajGamesApp() {
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-200 space-y-3 bg-slate-50/70">
+        <div className="p-4 border-t border-orange-100 space-y-3 bg-orange-50/50">
           <div className="px-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#0F172A] truncate">{userProfile.fullName}</span>
-              <span className="px-2 py-0.5 rounded bg-blue-100 text-[#1D4ED8] text-[10px] font-bold">
+              <span className="text-xs font-bold text-[#1C1917] truncate">{userProfile.fullName}</span>
+              <span className="px-2 py-0.5 rounded bg-orange-100 text-[#C2410C] text-[10px] font-bold">
                 VIP{userProfile.vipLevel || 0}
               </span>
             </div>
@@ -775,14 +775,14 @@ function MaharajGamesApp() {
 
       {/* Main Content Area */}
       <div className="flex-1 lg:pl-64 flex flex-col min-h-screen pb-24 lg:pb-0">
-        {/* Clean Top Bar */}
-        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-8 h-14 flex items-center justify-between gap-3">
+        {/* Vibrant Orange Top Bar */}
+        <header className="sticky top-0 z-30 royal-blue-gradient text-white px-4 sm:px-8 h-14 flex items-center justify-between gap-3 shadow-md">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle Menu"
-              className="lg:hidden p-1.5 rounded-lg text-slate-700 hover:bg-blue-50 cursor-pointer"
+              className="lg:hidden p-1.5 rounded-lg text-white hover:bg-white/15 cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -790,28 +790,28 @@ function MaharajGamesApp() {
               src={appearance.logoUrl}
               alt={appearance.siteName}
               referrerPolicy="no-referrer"
-              className="lg:hidden w-8 h-8 rounded-lg object-cover border border-blue-200 shrink-0"
+              className="lg:hidden w-8 h-8 rounded-lg object-cover border border-white/80 shrink-0 bg-white"
             />
             <div className="flex items-center gap-2 text-sm truncate">
-              <span className="font-extrabold text-[#1E3A8A] tracking-tight">{appearance.siteName}</span>
-              <span className="hidden sm:inline text-slate-300" aria-hidden="true">/</span>
-              <span className="hidden sm:inline text-xs font-medium text-slate-500 truncate">
+              <span className="font-extrabold text-white tracking-tight">{appearance.siteName}</span>
+              <span className="hidden sm:inline text-white/50" aria-hidden="true">/</span>
+              <span className="hidden sm:inline text-xs font-medium text-orange-100 truncate">
                 {pageTitleMap[activePage]}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => navigateWalletTab('deposit')}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 border border-blue-200 hover:border-[#2563EB] cursor-pointer"
+              className="inline-flex items-center gap-2 pl-3 pr-1 py-1 rounded-full bg-white text-[#1C1917] hover:bg-orange-50 cursor-pointer shadow-xs"
             >
-              <span className="text-xs font-mono font-bold text-[#0F172A] tabular-nums">
+              <span className="text-xs font-mono font-extrabold text-[#1C1917] tabular-nums">
                 ₹{userProfile.balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#1D4ED8] text-white text-[10px] font-bold">
-                {getCopy(language).home.deposit}
+              <span className="px-2.5 py-0.5 rounded-full bg-[#EA580C] text-white text-[10px] font-bold">
+                + {getCopy(language).home.deposit}
               </span>
             </button>
           </div>
@@ -819,7 +819,7 @@ function MaharajGamesApp() {
 
         {/* Mobile Drawer Menu */}
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-white border-b border-slate-200 px-4 py-3 space-y-1 shadow-md">
+          <div className="lg:hidden bg-white border-b border-orange-200 px-4 py-3 space-y-1 shadow-md">
             {sidebarItems.map((item) => {
               const Icon = item.icon;
               const active = activePage === item.id;
@@ -829,7 +829,7 @@ function MaharajGamesApp() {
                   type="button"
                   onClick={() => navigateTo(item.id)}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium cursor-pointer ${
-                    active ? 'royal-blue-gradient text-white font-bold' : 'text-slate-700 hover:bg-blue-50'
+                    active ? 'royal-blue-gradient text-white font-bold' : 'text-slate-700 hover:bg-orange-50'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -858,6 +858,8 @@ function MaharajGamesApp() {
                 gameBets={gameBets}
                 language={language}
                 activeGame={activeGame}
+                officialChannelUrl={paymentConfig.officialChannelUrl}
+                supportChannelUrl={paymentConfig.supportChannelUrl}
                 onSelectGame={handleSelectGame}
                 onUserUpdated={handleUserPartialUpdate}
                 onGameBetsUpdated={setGameBets}
@@ -975,8 +977,11 @@ function MaharajGamesApp() {
             {activePage === 'vip' && (
               <VipPage
                 user={userProfile}
+                phoneToken={phoneToken}
                 appearance={appearance}
                 onBack={() => navigateTo('account')}
+                onUserUpdated={handleUserPartialUpdate}
+                onSyncAccount={refreshAccount}
               />
             )}
 
@@ -1002,7 +1007,7 @@ function MaharajGamesApp() {
           </Suspense>
         </main>
 
-        <footer className="hidden lg:block px-6 py-4 border-t border-slate-200 bg-white text-center text-xs text-slate-500">
+        <footer className="hidden lg:block px-6 py-4 border-t border-orange-100 bg-white text-center text-xs text-slate-500">
           {appearance.footerText}
         </footer>
       </div>
@@ -1010,13 +1015,13 @@ function MaharajGamesApp() {
       {/* 5-Slot Mobile Bottom Nav with Raised Center Invite Wheel */}
       <nav
         aria-label="Primary Mobile Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 h-16 px-2 grid grid-cols-5 items-center shadow-lg"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-orange-100 h-16 px-2 grid grid-cols-5 items-center shadow-lg"
       >
         <button
           type="button"
           onClick={() => navigateTo('home')}
           className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold cursor-pointer ${
-            activePage === 'home' ? 'text-[#1D4ED8]' : 'text-slate-500'
+            activePage === 'home' ? 'text-[#EA580C]' : 'text-slate-500'
           }`}
         >
           <Home className="w-5 h-5" />
@@ -1027,7 +1032,7 @@ function MaharajGamesApp() {
           type="button"
           onClick={() => navigateTo('activity')}
           className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold cursor-pointer ${
-            activePage === 'activity' ? 'text-[#1D4ED8]' : 'text-slate-500'
+            activePage === 'activity' ? 'text-[#EA580C]' : 'text-slate-500'
           }`}
         >
           <div className="relative">
@@ -1049,16 +1054,16 @@ function MaharajGamesApp() {
             }`}
             style={{
               background:
-                'conic-gradient(#EF4444 0deg 45deg, #FEF08A 45deg 90deg, #EF4444 90deg 135deg, #FEF08A 135deg 180deg, #EF4444 180deg 225deg, #FEF08A 225deg 270deg, #EF4444 270deg 315deg, #FEF08A 315deg 360deg)',
+                'conic-gradient(#EA580C 0deg 45deg, #FEF08A 45deg 90deg, #F97316 90deg 135deg, #FEF08A 135deg 180deg, #EA580C 180deg 225deg, #FEF08A 225deg 270deg, #F97316 270deg 315deg, #FEF08A 315deg 360deg)',
             }}
           >
-            <span className="w-6 h-6 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 border border-red-600 text-red-900 text-[9px] font-black flex items-center justify-center">
+            <span className="w-6 h-6 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 border border-orange-700 text-orange-950 text-[9px] font-black flex items-center justify-center">
               ₹200
             </span>
           </div>
           <span
             className={`text-[10px] font-bold mt-0.5 whitespace-nowrap ${
-              activePage === 'wheel' ? 'text-red-600' : 'text-slate-700'
+              activePage === 'wheel' ? 'text-[#EA580C]' : 'text-slate-700'
             }`}
           >
             {navT.get200}
@@ -1069,7 +1074,7 @@ function MaharajGamesApp() {
           type="button"
           onClick={() => navigateTo('promotion')}
           className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold cursor-pointer ${
-            activePage === 'promotion' ? 'text-[#1D4ED8]' : 'text-slate-500'
+            activePage === 'promotion' ? 'text-[#EA580C]' : 'text-slate-500'
           }`}
         >
           <Award className="w-5 h-5" />
@@ -1080,7 +1085,7 @@ function MaharajGamesApp() {
           type="button"
           onClick={() => navigateTo('account')}
           className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold cursor-pointer ${
-            activePage === 'account' ? 'text-[#1D4ED8]' : 'text-slate-500'
+            activePage === 'account' ? 'text-[#EA580C]' : 'text-slate-500'
           }`}
         >
           <UserIcon className="w-5 h-5" />

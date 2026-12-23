@@ -331,12 +331,12 @@ export function ActivityPage({
               setFeedback(null);
               setShowRulesModal(false);
             }}
-            className="inline-flex items-center gap-2 text-sm font-bold text-slate-800 hover:text-[#1D4ED8] cursor-pointer"
+            className="inline-flex items-center gap-2 text-sm font-bold text-slate-800 hover:text-[#EA580C] cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             {viewTitleMap[subView]}
           </button>
-          <span className="text-xs font-mono font-semibold text-[#1D4ED8]">UID {user.uidNumber}</span>
+          <span className="text-xs font-mono font-semibold text-[#EA580C]">UID {user.uidNumber}</span>
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -383,7 +383,7 @@ export function ActivityPage({
           {/* 4 Primary Shortcut Grid */}
           <div className="grid grid-cols-4 gap-2.5">
             {[
-              { id: 'betting_tasks' as const, label: 'Betting tasks', icon: Target, tint: 'bg-blue-50 text-[#1D4ED8]' },
+              { id: 'betting_tasks' as const, label: 'Betting tasks', icon: Target, tint: 'bg-orange-50 text-[#EA580C]' },
               { id: 'attendance' as const, label: 'Attendance bonus', icon: CalendarCheck2, tint: 'bg-emerald-50 text-emerald-600' },
               { id: 'points' as const, label: 'Points mission', icon: Star, tint: 'bg-amber-50 text-amber-600' },
               { id: 'weekly_deposit' as const, label: 'Weekly deposit', icon: Wallet, tint: 'bg-sky-50 text-sky-600' },
@@ -394,7 +394,7 @@ export function ActivityPage({
                   key={item.id}
                   type="button"
                   onClick={() => setSubView(item.id)}
-                  className="bg-white border border-slate-200 hover:border-[#2563EB] rounded-2xl p-3 flex flex-col items-center gap-2 text-center cursor-pointer shadow-xs transition-all"
+                  className="bg-white border border-slate-200 hover:border-[#F97316] rounded-2xl p-3 flex flex-col items-center gap-2 text-center cursor-pointer shadow-xs transition-all"
                 >
                   <span className={`w-10 h-10 rounded-xl ${item.tint} flex items-center justify-center`}>
                     <Icon className="w-5 h-5" />
@@ -410,10 +410,10 @@ export function ActivityPage({
             <button
               type="button"
               onClick={() => setSubView('rebate')}
-              className="bg-white border border-slate-200 hover:border-[#1D4ED8] rounded-2xl p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer shadow-xs"
+              className="bg-white border border-slate-200 hover:border-[#EA580C] rounded-2xl p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer shadow-xs"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-9 h-9 rounded-xl bg-blue-50 text-[#1D4ED8] flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-xl bg-orange-50 text-[#EA580C] flex items-center justify-center shrink-0">
                   <Coins className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
@@ -423,13 +423,13 @@ export function ActivityPage({
                   </div>
                 </div>
               </div>
-              <Zap className="w-4 h-4 text-[#1D4ED8] shrink-0" />
+              <Zap className="w-4 h-4 text-[#EA580C] shrink-0" />
             </button>
 
             <button
               type="button"
               onClick={() => setSubView('loss_relief')}
-              className="bg-white border border-slate-200 hover:border-[#1D4ED8] rounded-2xl p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer shadow-xs"
+              className="bg-white border border-slate-200 hover:border-[#EA580C] rounded-2xl p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer shadow-xs"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
@@ -449,7 +449,7 @@ export function ActivityPage({
             <button
               type="button"
               onClick={() => setSubView('invitation')}
-              className="rounded-2xl overflow-hidden bg-white border border-slate-200 hover:border-[#2563EB] text-left cursor-pointer shadow-sm"
+              className="rounded-2xl overflow-hidden bg-white border border-slate-200 hover:border-[#F97316] text-left cursor-pointer shadow-sm"
             >
               <div className="h-24 royal-blue-gradient flex flex-col items-center justify-center text-white px-3 text-center">
                 <Users className="w-8 h-8 mb-1 text-amber-200" />
@@ -466,9 +466,9 @@ export function ActivityPage({
             <button
               type="button"
               onClick={() => setSubView('weekly_card')}
-              className="rounded-2xl overflow-hidden bg-white border border-slate-200 hover:border-[#2563EB] text-left cursor-pointer shadow-sm"
+              className="rounded-2xl overflow-hidden bg-white border border-slate-200 hover:border-[#F97316] text-left cursor-pointer shadow-sm"
             >
-              <div className="h-24 bg-gradient-to-br from-[#0F172A] to-[#1D4ED8] flex flex-col items-center justify-center text-white px-3 text-center">
+              <div className="h-24 bg-gradient-to-br from-[#0F172A] to-[#EA580C] flex flex-col items-center justify-center text-white px-3 text-center">
                 <Calendar className="w-8 h-8 mb-1 text-amber-300" />
                 <span className="text-xs font-extrabold">Daily Claim · 7 Days</span>
               </div>
@@ -490,7 +490,7 @@ export function ActivityPage({
                 subtitle: 'Claim +₹30 instant welcome bonus on your first approved deposit plus weekly deposit tier rewards',
                 tag: '+₹30 WELCOME',
                 onClick: () => setSubView('deposit_tiers'),
-                gradient: 'from-[#1D4ED8] to-[#1E3A8A]',
+                gradient: 'from-[#EA580C] to-[#9A3412]',
               },
               {
                 key: 'vip_reward',
@@ -498,7 +498,7 @@ export function ActivityPage({
                 subtitle: 'Climb VIP 1 to VIP 10 — unlock up to ₹88,888 level-up cash & 0.30% real-time rebate',
                 tag: 'VIP 1 – VIP 10',
                 onClick: () => setSubView('vip_reward'),
-                gradient: 'from-[#0F172A] to-[#1D4ED8]',
+                gradient: 'from-[#0F172A] to-[#EA580C]',
               },
               {
                 key: 'streak',
@@ -506,7 +506,7 @@ export function ActivityPage({
                 subtitle: 'Hit 3 to 15 consecutive wins on ₹10+ or ₹100+ tickets to claim ₹26 – ₹4,666 bonus',
                 tag: 'UP TO ₹4,666',
                 onClick: () => setSubView('streak'),
-                gradient: 'from-[#1E40AF] to-[#0284C7]',
+                gradient: 'from-[#C2410C] to-[#0284C7]',
               },
               {
                 key: 'video_agency',
@@ -514,14 +514,14 @@ export function ActivityPage({
                 subtitle: 'Earn ₹800 – ₹26,000 per promo video or become a salaried Maharaj Games Agent',
                 tag: '₹800 – ₹26,000',
                 onClick: () => setSubView('video_agency'),
-                gradient: 'from-[#0F172A] to-[#1E40AF]',
+                gradient: 'from-[#0F172A] to-[#C2410C]',
               },
             ].map((banner) => (
               <button
                 key={banner.title}
                 type="button"
                 onClick={banner.onClick}
-                className="w-full text-left rounded-2xl overflow-hidden bg-white border border-slate-200 hover:border-[#2563EB] transition-all cursor-pointer shadow-sm"
+                className="w-full text-left rounded-2xl overflow-hidden bg-white border border-slate-200 hover:border-[#F97316] transition-all cursor-pointer shadow-sm"
               >
                 <div className={`bg-gradient-to-r ${banner.gradient} px-5 py-4 flex items-center justify-between gap-4 text-white`}>
                   <div className="space-y-1">
@@ -557,10 +557,10 @@ export function ActivityPage({
             <button
               type="button"
               onClick={() => onNavigatePage('gifts')}
-              className="bg-white border border-slate-200 hover:border-[#1D4ED8] rounded-2xl p-4 flex items-center justify-between gap-3 text-left cursor-pointer shadow-xs"
+              className="bg-white border border-slate-200 hover:border-[#EA580C] rounded-2xl p-4 flex items-center justify-between gap-3 text-left cursor-pointer shadow-xs"
             >
               <div className="flex items-center gap-3">
-                <span className="w-10 h-10 rounded-xl bg-blue-50 text-[#1D4ED8] flex items-center justify-center shrink-0">
+                <span className="w-10 h-10 rounded-xl bg-orange-50 text-[#EA580C] flex items-center justify-center shrink-0">
                   <Gift className="w-5 h-5" />
                 </span>
                 <div>
@@ -574,20 +574,20 @@ export function ActivityPage({
               href={officialChannelUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="bg-white border border-blue-200 hover:border-[#1D4ED8] rounded-2xl p-4 flex items-center justify-between gap-3 shadow-xs"
+              className="bg-white border border-orange-200 hover:border-[#EA580C] rounded-2xl p-4 flex items-center justify-between gap-3 shadow-xs"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="w-10 h-10 rounded-xl bg-blue-50 text-[#1D4ED8] flex items-center justify-center shrink-0">
+                <span className="w-10 h-10 rounded-xl bg-orange-50 text-[#EA580C] flex items-center justify-center shrink-0">
                   <Send className="w-5 h-5" />
                 </span>
                 <div className="min-w-0">
                   <div className="text-sm font-bold text-slate-900 truncate">Official Telegram</div>
-                  <div className="text-xs font-mono font-semibold text-[#1D4ED8] truncate">
+                  <div className="text-xs font-mono font-semibold text-[#EA580C] truncate">
                     {officialChannelId} · {supportId}
                   </div>
                 </div>
               </div>
-              <ExternalLink className="w-4 h-4 text-[#1D4ED8] shrink-0" />
+              <ExternalLink className="w-4 h-4 text-[#EA580C] shrink-0" />
             </a>
           </div>
         </div>
@@ -629,7 +629,7 @@ export function ActivityPage({
                 Reset (Thu): {thursdayReset}
               </span>
             </div>
-            <p className="text-xs text-blue-100">
+            <p className="text-xs text-orange-100">
               Complete turnover milestones in Lottery, Slots, Casino, Rummy, or Sports to claim cash rewards.
             </p>
           </div>
@@ -644,7 +644,7 @@ export function ActivityPage({
                 className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer ${
                   activeTaskCat === catKey
                     ? 'royal-blue-gradient text-white shadow-xs'
-                    : 'bg-white border border-slate-200 text-slate-700 hover:border-[#1D4ED8]'
+                    : 'bg-white border border-slate-200 text-slate-700 hover:border-[#EA580C]'
                 }`}
               >
                 {catInfo.label}
@@ -677,7 +677,7 @@ export function ActivityPage({
                   <div className="space-y-1">
                     <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
                       <div
-                        className="h-full bg-[#1D4ED8] rounded-full transition-all"
+                        className="h-full bg-[#EA580C] rounded-full transition-all"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -706,7 +706,7 @@ export function ActivityPage({
                         ? 'bg-emerald-50 border border-emerald-200 text-emerald-700 cursor-default'
                         : ready
                         ? 'royal-blue-gradient text-white shadow'
-                        : 'bg-blue-50 border border-blue-200 text-[#1D4ED8]'
+                        : 'bg-orange-50 border border-orange-200 text-[#EA580C]'
                     }`}
                   >
                     {claimed ? 'Claimed ✓' : ready ? `Claim ₹${t.reward}` : 'Go Play'}
@@ -727,12 +727,12 @@ export function ActivityPage({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-lg font-extrabold">Attendance bonus</h2>
-                <p className="text-xs text-blue-100">Get rewards based on consecutive login &amp; deposit days</p>
+                <p className="text-xs text-orange-100">Get rewards based on consecutive login &amp; deposit days</p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowRulesModal((v) => !v)}
-                className="px-3 py-1.5 rounded-full bg-white text-[#1D4ED8] text-xs font-bold cursor-pointer shrink-0"
+                className="px-3 py-1.5 rounded-full bg-white text-[#EA580C] text-xs font-bold cursor-pointer shrink-0"
               >
                 Game Rules
               </button>
@@ -742,14 +742,14 @@ export function ActivityPage({
                 Attended consecutively {attendanceStreak} Day(s)
               </div>
               <div className="text-right">
-                <div className="text-[11px] text-blue-100">Accumulated</div>
+                <div className="text-[11px] text-orange-100">Accumulated</div>
                 <div className="text-2xl font-mono font-black tabular-nums">₹{accumulatedAttendance.toFixed(2)}</div>
               </div>
             </div>
           </div>
 
           {showRulesModal && (
-            <div className="bg-white border border-blue-200 rounded-2xl p-4 text-xs text-slate-700 space-y-1.5 shadow-sm">
+            <div className="bg-white border border-orange-200 rounded-2xl p-4 text-xs text-slate-700 space-y-1.5 shadow-sm">
               <div className="flex items-center justify-between font-bold text-slate-900">
                 <span>Attendance Rules</span>
                 <button type="button" onClick={() => setShowRulesModal(false)} className="cursor-pointer">
@@ -769,7 +769,7 @@ export function ActivityPage({
                 <div
                   key={item.day}
                   className={`rounded-2xl p-4 text-center space-y-2 border shadow-xs ${
-                    done ? 'bg-blue-50 border-[#1D4ED8]' : 'bg-white border-slate-200'
+                    done ? 'bg-orange-50 border-[#EA580C]' : 'bg-white border-slate-200'
                   }`}
                 >
                   <div className="font-mono font-bold text-sm text-slate-900">₹{item.reward.toFixed(2)}</div>
@@ -785,7 +785,7 @@ export function ActivityPage({
 
           <div
             className={`rounded-2xl p-5 flex items-center justify-between border shadow-sm ${
-              attendanceStreak >= 7 ? 'bg-blue-50 border-[#1D4ED8]' : 'bg-white border-slate-200'
+              attendanceStreak >= 7 ? 'bg-orange-50 border-[#EA580C]' : 'bg-white border-slate-200'
             }`}
           >
             <div className="flex items-center gap-4">
@@ -797,7 +797,7 @@ export function ActivityPage({
                 <div className="text-xs text-slate-500">Day 7 Grand Attendance (Dep ₹500)</div>
               </div>
             </div>
-            <span className="text-xs font-bold text-[#1D4ED8]">Day 7</span>
+            <span className="text-xs font-bold text-[#EA580C]">Day 7</span>
           </div>
 
           <button
@@ -829,7 +829,7 @@ export function ActivityPage({
         <div className="space-y-4">
           <div className="royal-blue-gradient text-white rounded-3xl p-5 flex items-center justify-between gap-4 shadow-lg">
             <div>
-              <div className="text-xs text-blue-100">My Event Points</div>
+              <div className="text-xs text-orange-100">My Event Points</div>
               <div className="text-3xl font-mono font-black tabular-nums">{user.points || 0} pts</div>
             </div>
             <div className="text-right text-xs text-amber-200 font-mono">
@@ -866,7 +866,7 @@ export function ActivityPage({
                       claimed
                         ? 'bg-emerald-50 border-emerald-200 opacity-80'
                         : ready
-                        ? 'bg-blue-50 border-[#1D4ED8] shadow'
+                        ? 'bg-orange-50 border-[#EA580C] shadow'
                         : 'bg-slate-50 border-slate-200'
                     }`}
                   >
@@ -879,7 +879,7 @@ export function ActivityPage({
                       />
                     </div>
                     <div className="text-[11px] font-bold text-slate-600">{c.pts} pts</div>
-                    <div className="font-mono font-extrabold text-sm text-[#1D4ED8]">₹{c.reward}</div>
+                    <div className="font-mono font-extrabold text-sm text-[#EA580C]">₹{c.reward}</div>
                     <div className="text-[10px] font-bold text-slate-700">
                       {claimed ? 'Opened' : ready ? 'Claim' : 'Locked'}
                     </div>
@@ -913,7 +913,7 @@ export function ActivityPage({
                         href={m.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-3 py-1.5 rounded-full border border-blue-200 text-[#1D4ED8] font-bold"
+                        className="px-3 py-1.5 rounded-full border border-orange-200 text-[#EA580C] font-bold"
                       >
                         Open
                       </a>
@@ -956,7 +956,7 @@ export function ActivityPage({
               <button
                 type="button"
                 onClick={() => setShowRulesModal((v) => !v)}
-                className="px-3 py-1 rounded-full bg-white text-[#1D4ED8] text-xs font-bold cursor-pointer"
+                className="px-3 py-1 rounded-full bg-white text-[#EA580C] text-xs font-bold cursor-pointer"
               >
                 Rules
               </button>
@@ -964,14 +964,14 @@ export function ActivityPage({
             <div className="flex flex-wrap items-baseline justify-between gap-2 pt-1">
               <div className="text-2xl font-mono font-black tabular-nums">
                 ₹{(user.weeklyDepositAmount || 0).toLocaleString()}
-                <span className="text-xs font-sans font-normal text-blue-100 ml-2">deposited this week</span>
+                <span className="text-xs font-sans font-normal text-orange-100 ml-2">deposited this week</span>
               </div>
               <span className="text-xs font-mono text-amber-200">Reset (Sat): {saturdayReset}</span>
             </div>
           </div>
 
           {showRulesModal && (
-            <div className="bg-white border border-blue-200 rounded-2xl p-4 text-xs text-slate-700 shadow-xs">
+            <div className="bg-white border border-orange-200 rounded-2xl p-4 text-xs text-slate-700 shadow-xs">
               Accumulate approved deposits from Sunday to Saturday. Tap Receive on each unlocked milestone before the Saturday reset.
             </div>
           )}
@@ -990,7 +990,7 @@ export function ActivityPage({
                     <div className="text-xs text-slate-500 font-semibold">
                       Deposit ₹{tier.req.toLocaleString()}
                     </div>
-                    <div className="text-lg font-mono font-black text-[#1D4ED8]">+₹{tier.reward.toLocaleString()}</div>
+                    <div className="text-lg font-mono font-black text-[#EA580C]">+₹{tier.reward.toLocaleString()}</div>
                     <div className="text-[11px] font-mono text-slate-500 tabular-nums">
                       ₹{Math.min(cur, tier.req).toLocaleString()} / ₹{tier.req.toLocaleString()}
                     </div>
@@ -1013,7 +1013,7 @@ export function ActivityPage({
                         ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                         : ready
                         ? 'royal-blue-gradient text-white shadow'
-                        : 'bg-blue-50 text-[#1D4ED8] border border-blue-200'
+                        : 'bg-orange-50 text-[#EA580C] border border-orange-200'
                     }`}
                   >
                     {claimed ? 'Received' : ready ? 'Receive' : 'Deposit'}
@@ -1032,15 +1032,15 @@ export function ActivityPage({
         <div className="space-y-4">
           <div className="royal-blue-gradient text-white rounded-3xl p-5 space-y-2 shadow-lg">
             <h2 className="text-lg font-extrabold">Weekly Card Pass (7-Day Daily Cash)</h2>
-            <p className="text-xs text-blue-100">
+            <p className="text-xs text-orange-100">
               Activate a 7-day pass with your wallet balance to claim guaranteed daily cash every 24 hours.
             </p>
           </div>
 
           {user.weeklyCard && user.weeklyCard.daysClaimed < 7 && (
-            <div className="bg-white border border-blue-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+            <div className="bg-white border border-orange-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
               <div>
-                <div className="text-xs font-bold text-[#1D4ED8]">
+                <div className="text-xs font-bold text-[#EA580C]">
                   Active ₹{user.weeklyCard.tier} Weekly Card
                 </div>
                 <div className="text-lg font-mono font-black text-slate-900 mt-0.5">
@@ -1079,7 +1079,7 @@ export function ActivityPage({
               >
                 <div className="text-xs font-bold text-slate-500">7-Day Pass</div>
                 <div className="text-2xl font-mono font-black text-slate-900">₹{card.tier.toLocaleString()}</div>
-                <div className="text-xs text-[#1D4ED8] font-bold">
+                <div className="text-xs text-[#EA580C] font-bold">
                   +₹{card.daily}/day (Total ₹{card.total} bonus)
                 </div>
                 <button
@@ -1128,13 +1128,13 @@ export function ActivityPage({
           <div className="royal-blue-gradient text-white rounded-3xl p-6 space-y-4 shadow-lg">
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-xs text-blue-100">Available Real-Time Betting Rebate</div>
+                <div className="text-xs text-orange-100">Available Real-Time Betting Rebate</div>
                 <div className="text-3xl font-mono font-black tabular-nums mt-1">
                   ₹{(user.rebateAccrued || 0).toFixed(2)}
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-xs text-blue-100">VIP Level {user.vipLevel || 0}</div>
+                <div className="text-xs text-orange-100">VIP Level {user.vipLevel || 0}</div>
                 <div className="text-base font-mono font-extrabold text-amber-300">
                   {VIP_REWARD_TABLE[Math.max(0, (user.vipLevel || 1) - 1)]?.rebate || '0.05%'} Rate
                 </div>
@@ -1144,11 +1144,11 @@ export function ActivityPage({
             <div className="grid grid-cols-2 gap-3 text-center text-xs">
               <div className="p-3 rounded-xl bg-white/15 border border-white/20">
                 <div className="font-mono font-bold text-base">₹{(user.rebateTodayAmount || 0).toFixed(2)}</div>
-                <div className="text-blue-100">Today Rebate</div>
+                <div className="text-orange-100">Today Rebate</div>
               </div>
               <div className="p-3 rounded-xl bg-white/15 border border-white/20">
                 <div className="font-mono font-bold text-base">₹{(user.totalRebateClaimed || 0).toFixed(2)}</div>
-                <div className="text-blue-100">Total Rebate</div>
+                <div className="text-orange-100">Total Rebate</div>
               </div>
             </div>
 
@@ -1163,7 +1163,7 @@ export function ActivityPage({
                   (d) => `One-Click Rebate claimed! +₹${Number(d.reward || 0).toFixed(2)} credited.`
                 )
               }
-              className="w-full py-3 rounded-full bg-white text-[#1D4ED8] font-extrabold text-sm shadow cursor-pointer hover:bg-blue-50"
+              className="w-full py-3 rounded-full bg-white text-[#EA580C] font-extrabold text-sm shadow cursor-pointer hover:bg-orange-50"
             >
               {claimingAction === 'rebate' ? 'Claiming...' : 'One-Click Rebate'}
             </button>
@@ -1178,7 +1178,7 @@ export function ActivityPage({
         <div className="space-y-4">
           <div className="royal-blue-gradient text-white rounded-3xl p-5 space-y-2 shadow-lg">
             <h2 className="text-lg font-extrabold">Daily Loss Relief Fund (Support Funds)</h2>
-            <p className="text-xs text-blue-100">
+            <p className="text-xs text-orange-100">
               Tracked Daily Net Loss: <strong className="font-mono text-amber-200">₹{(user.dailyLossAmount || 0).toFixed(2)}</strong>
             </p>
           </div>
@@ -1201,7 +1201,7 @@ export function ActivityPage({
                 ].map((r) => (
                   <tr key={r.range}>
                     <td className="py-2.5 px-4 font-mono text-slate-900">{r.range}</td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold text-[#1D4ED8]">{r.pct}</td>
+                    <td className="py-2.5 px-4 text-right font-mono font-bold text-[#EA580C]">{r.pct}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1242,7 +1242,7 @@ export function ActivityPage({
           <div className="rounded-2xl royal-blue-gradient text-white p-5 space-y-3 shadow-md">
             <div>
               <h2 className="text-lg font-extrabold">Invite friends and deposit</h2>
-              <p className="text-xs text-blue-100">
+              <p className="text-xs text-orange-100">
                 Both you and your team earn rewards as your invited friends recharge.
               </p>
             </div>
@@ -1252,7 +1252,7 @@ export function ActivityPage({
                 onClick={() => setShowRulesModal((v) => !v)}
                 className="py-2 px-3 rounded-xl bg-white text-slate-900 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <ScrollText className="w-4 h-4 text-[#1D4ED8]" />
+                <ScrollText className="w-4 h-4 text-[#EA580C]" />
                 Rules
               </button>
               <button
@@ -1267,7 +1267,7 @@ export function ActivityPage({
           </div>
 
           {showRulesModal && (
-            <div className="bg-white border border-blue-200 rounded-2xl p-4 text-xs text-slate-700 shadow-xs">
+            <div className="bg-white border border-orange-200 rounded-2xl p-4 text-xs text-slate-700 shadow-xs">
               Share your UID link from the Agent tab. Each invited member who completes a qualifying deposit unlocks progressive rewards up to ₹11,800.
             </div>
           )}
@@ -1299,7 +1299,7 @@ export function ActivityPage({
               return (
                 <div key={tier.tier} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-xs">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-sm text-[#1D4ED8]">Bonus Tier {tier.tier}</span>
+                    <span className="font-bold text-sm text-[#EA580C]">Bonus Tier {tier.tier}</span>
                     <span className="font-mono font-extrabold text-sm text-amber-600">
                       ₹{tier.reward.toLocaleString()}
                     </span>
@@ -1343,7 +1343,7 @@ export function ActivityPage({
         <div className="space-y-4">
           <div className="royal-blue-gradient text-white rounded-3xl p-5 space-y-2 shadow-lg">
             <h2 className="text-lg font-extrabold">First Deposit Welcome Bonus &amp; Weekly Tiers</h2>
-            <p className="text-xs text-blue-100">
+            <p className="text-xs text-orange-100">
               All new members start with ₹30 Signup Bonus, plus +₹30 Welcome Bonus on their first approved deposit and weekly deposit tier rewards!
             </p>
           </div>
@@ -1368,7 +1368,7 @@ export function ActivityPage({
                   <tr key={r.amt}>
                     <td className="py-2.5 px-4 font-bold text-slate-900">{r.amt}</td>
                     <td className="py-2.5 px-4 text-right text-emerald-600 font-bold">{r.first}</td>
-                    <td className="py-2.5 px-4 text-right text-[#1D4ED8] font-bold">{r.wk}</td>
+                    <td className="py-2.5 px-4 text-right text-[#EA580C] font-bold">{r.wk}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1392,7 +1392,7 @@ export function ActivityPage({
           <div className="royal-blue-gradient text-white rounded-3xl p-5 flex items-center justify-between gap-4 shadow-lg">
             <div>
               <h2 className="text-lg font-extrabold">VIP 1 – VIP 10 Upgrade Rewards</h2>
-              <p className="text-xs text-blue-100">Every ₹1 wagered = +1 VIP EXP across all games.</p>
+              <p className="text-xs text-orange-100">Every ₹1 wagered = +1 VIP EXP across all games.</p>
             </div>
             <Crown className="w-10 h-10 text-amber-300 shrink-0" />
           </div>
@@ -1411,7 +1411,7 @@ export function ActivityPage({
               <tbody className="divide-y divide-slate-100 font-mono">
                 {VIP_REWARD_TABLE.map((row) => (
                   <tr key={row.level}>
-                    <td className="py-2.5 px-3 font-bold text-[#1D4ED8]">VIP{row.level}</td>
+                    <td className="py-2.5 px-3 font-bold text-[#EA580C]">VIP{row.level}</td>
                     <td className="py-2.5 px-3 text-right text-slate-700">{row.exp.toLocaleString()}</td>
                     <td className="py-2.5 px-3 text-right font-bold text-amber-600">₹{row.levelUp.toLocaleString()}</td>
                     <td className="py-2.5 px-3 text-right text-emerald-600 font-bold">₹{row.monthly.toLocaleString()}</td>
@@ -1439,7 +1439,7 @@ export function ActivityPage({
         <div className="space-y-4">
           <div className="royal-blue-gradient text-white rounded-3xl p-5 space-y-2 shadow-lg">
             <h2 className="text-lg font-extrabold">WinGo 1Min Win Streak Bonus</h2>
-            <p className="text-xs text-blue-100">
+            <p className="text-xs text-orange-100">
               Current WinGo Streak: <strong className="font-mono text-amber-300">{user.wingoWinStreak || 0} Consecutive Wins</strong>
             </p>
           </div>
@@ -1487,12 +1487,12 @@ export function ActivityPage({
                         claimed
                           ? 'bg-emerald-50 border-emerald-200'
                           : ready
-                          ? 'bg-blue-50 border-[#1D4ED8]'
+                          ? 'bg-orange-50 border-[#EA580C]'
                           : 'bg-slate-50 border-slate-200'
                       }`}
                     >
                       <div className="text-xs font-bold text-slate-700">{item.streak} Consecutive Wins</div>
-                      <div className="font-mono font-black text-base text-[#1D4ED8]">+₹{item.reward.toLocaleString()}</div>
+                      <div className="font-mono font-black text-base text-[#EA580C]">+₹{item.reward.toLocaleString()}</div>
                       <div className="text-[10px] font-bold text-slate-500">
                         {claimed ? 'Claimed ✓' : ready ? 'Tap to Claim' : `${user.wingoWinStreak || 0}/${item.streak} wins`}
                       </div>
@@ -1544,7 +1544,7 @@ export function ActivityPage({
               <button
                 type="button"
                 onClick={() => onNavigatePage('promotion')}
-                className="px-5 py-2.5 rounded-full bg-blue-50 border border-blue-200 text-[#1D4ED8] font-bold text-xs cursor-pointer"
+                className="px-5 py-2.5 rounded-full bg-orange-50 border border-orange-200 text-[#EA580C] font-bold text-xs cursor-pointer"
               >
                 Open Agent Center
               </button>
@@ -1567,7 +1567,7 @@ export function ActivityPage({
             <div className="space-y-1.5">
               <h3 className="text-lg font-extrabold text-slate-900">Daily Deposit Required</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Complete at least <strong className="font-mono text-[#1D4ED8]">₹{attendanceDepositPopup}.00</strong> deposit today to claim your consecutive Attendance bonus!
+                Complete at least <strong className="font-mono text-[#EA580C]">₹{attendanceDepositPopup}.00</strong> deposit today to claim your consecutive Attendance bonus!
               </p>
             </div>
             <div className="grid grid-cols-2 gap-3 pt-1">

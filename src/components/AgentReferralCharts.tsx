@@ -369,7 +369,7 @@ async function generateAgentPosterDataUrl({
 
   ctx.fillStyle = '#FFFFFF';
   ctx.font = '900 32px system-ui, -apple-system, sans-serif';
-  ctx.fillText('tinyurl.com/29wvkhdy', 76, 1456);
+  ctx.fillText('maharajgames.online', 76, 1456);
 
   ctx.fillStyle = '#DBEAFE';
   ctx.font = '600 16px system-ui, -apple-system, sans-serif';

@@ -1,5 +1,5 @@
 export const DEFAULT_SHARED_LIVE_ORIGIN =
-  'https://maharaj-games.onrender.com';
+  'https://maharajgames.online';
 
 function normalizeOrigin(origin: string): string {
   return origin.trim().replace(/\/+$/, '');
@@ -11,7 +11,12 @@ function isLegacyDeprecatedDomain(raw: string): boolean {
     lower.includes('nexavip.duckdns.org') ||
     lower.includes('nexa-vip-347203283905.asia-southeast1.run.app') ||
     lower.includes('ais-pre-m3senirv5jfpybiofzqbvz-216541795718.asia-southeast1.run.app') ||
-    lower.includes('aistudio.google.com')
+    lower.includes('ais-dev-m3senirv5jfpybiofzqbvz-216541795718.asia-southeast1.run.app') ||
+    lower.includes('.onrender.com') ||
+    lower.includes('.run.app') ||
+    lower.includes('aistudio.google.com') ||
+    lower.includes('localhost') ||
+    lower.includes('127.0.0.1')
   );
 }
 
@@ -40,20 +45,12 @@ export function resolvePublicAppOrigin(customDomainUrl?: string, fallbackOrigin?
       const parsed = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
       return normalizeOrigin(`${parsed.protocol}//${parsed.host}`);
     } catch {
-      return normalizeOrigin(raw);
+      return DEFAULT_SHARED_LIVE_ORIGIN;
     }
   }
 
-  if (typeof window !== 'undefined' && window.location?.origin) {
-    const winOrigin = normalizeOrigin(window.location.origin);
-    if (winOrigin && !winOrigin.toLowerCase().includes('aistudio.google.com')) {
-      return winOrigin;
-    }
-  }
-
-  if (fallbackOrigin) {
-    const fb = normalizeOrigin(fallbackOrigin);
-    if (fb && !fb.toLowerCase().includes('aistudio.google.com')) return fb;
+  if (fallbackOrigin && !isLegacyDeprecatedDomain(fallbackOrigin)) {
+    return normalizeOrigin(fallbackOrigin);
   }
 
   return DEFAULT_SHARED_LIVE_ORIGIN;
@@ -75,8 +72,7 @@ export function resolveGamePublicUrl(customDomainUrl?: string, fallbackOrigin?: 
     }
   }
 
-  const origin = resolvePublicAppOrigin(customDomainUrl, fallbackOrigin);
-  return origin || '/';
+  return resolvePublicAppOrigin(customDomainUrl, fallbackOrigin) || DEFAULT_SHARED_LIVE_ORIGIN;
 }
 
 export function resolveOwnerDashboardUrl(customDomainUrl?: string, fallbackOrigin?: string): string {

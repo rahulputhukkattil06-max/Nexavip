@@ -110,7 +110,7 @@ function DeterministicQrPreview({
       width={size}
       height={size}
       viewBox={`0 0 ${vb} ${vb}`}
-      className="bg-white p-2.5 rounded-2xl border border-blue-200 shadow-sm shrink-0"
+      className="bg-white p-2.5 rounded-2xl border border-orange-200 shadow-sm shrink-0"
       role="img"
       aria-label="Maharaj Games Invitation QR Code"
     >
@@ -124,7 +124,7 @@ function DeterministicQrPreview({
               y={r * cellSize}
               width={cellSize}
               height={cellSize}
-              fill="#1E3A8A"
+              fill="#9A3412"
             />
           ) : null
         )
@@ -284,7 +284,7 @@ export function PromotionPage({
   return (
     <div className="max-w-3xl mx-auto space-y-5">
       {/* 4-Tab Segmented Header: Agency | Invite reward | Subordinate | Charts */}
-      <div className="bg-white border border-blue-200 rounded-full p-1 grid grid-cols-4 gap-1 shadow-xs">
+      <div className="bg-white border border-orange-200 rounded-full p-1 grid grid-cols-4 gap-1 shadow-xs">
         {(
           [
             { id: 'agency', label: 'Agency' },
@@ -303,7 +303,7 @@ export function PromotionPage({
             className={`py-2.5 px-2 sm:px-3 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === t.id
                 ? 'royal-blue-gradient text-white shadow'
-                : 'text-[#1D4ED8] hover:bg-blue-50'
+                : 'text-[#EA580C] hover:bg-orange-50'
             }`}
           >
             {t.label}
@@ -337,16 +337,16 @@ export function PromotionPage({
           <div className="royal-blue-gradient text-white rounded-3xl p-6 space-y-5 shadow-lg">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-medium text-blue-100">
+                <div className="text-xs font-medium text-orange-100">
                   Maharaj Games Agent Center · UID {user.uidNumber}
                 </div>
                 <div className="flex items-baseline gap-2.5 mt-1">
                   <span className="text-3xl font-mono font-black tabular-nums">
                     ₹{(user.referralEarnings || 0).toFixed(2)}
                   </span>
-                  <span className="text-xs text-blue-100 font-semibold">Total commission</span>
+                  <span className="text-xs text-orange-100 font-semibold">Total commission</span>
                 </div>
-                <div className="text-[11px] text-blue-100 mt-0.5">
+                <div className="text-[11px] text-orange-100 mt-0.5">
                   Upgrade your agent level to boost daily rebates &amp; chest rewards
                 </div>
               </div>
@@ -354,7 +354,7 @@ export function PromotionPage({
               <button
                 type="button"
                 onClick={() => onNavigatePage('wheel')}
-                className="px-4 py-2 rounded-full bg-white text-[#1D4ED8] font-extrabold text-xs shadow hover:bg-blue-50 cursor-pointer whitespace-nowrap"
+                className="px-4 py-2 rounded-full bg-white text-[#EA580C] font-extrabold text-xs shadow hover:bg-orange-50 cursor-pointer whitespace-nowrap"
               >
                 ₹200 Wheel (X{user.inviteSpins || 0})
               </button>
@@ -362,7 +362,7 @@ export function PromotionPage({
 
             <div className="bg-white text-slate-900 rounded-2xl overflow-hidden grid grid-cols-2 divide-x divide-slate-200 shadow">
               <div className="p-4 space-y-2.5 text-center">
-                <div className="py-1.5 rounded-lg bg-blue-50 text-[#1D4ED8] text-xs font-extrabold">
+                <div className="py-1.5 rounded-lg bg-orange-50 text-[#EA580C] text-xs font-extrabold">
                   Direct subordinates
                 </div>
                 <div className="space-y-2 text-xs">
@@ -388,7 +388,7 @@ export function PromotionPage({
               </div>
 
               <div className="p-4 space-y-2.5 text-center">
-                <div className="py-1.5 rounded-lg bg-blue-50 text-[#1D4ED8] text-xs font-extrabold">
+                <div className="py-1.5 rounded-lg bg-orange-50 text-[#EA580C] text-xs font-extrabold">
                   Team subordinates
                 </div>
                 <div className="space-y-2 text-xs">
@@ -405,7 +405,7 @@ export function PromotionPage({
                     <div className="text-[11px] text-slate-500">Rewards credited</div>
                   </div>
                   <div>
-                    <div className="text-base font-mono font-extrabold text-[#1D4ED8] tabular-nums">
+                    <div className="text-base font-mono font-extrabold text-[#EA580C] tabular-nums">
                       {user.inviteSpins || 0}
                     </div>
                     <div className="text-[11px] text-slate-500">Free wheel spins</div>
@@ -429,12 +429,12 @@ export function PromotionPage({
             <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-slate-50 border border-slate-200">
               <div className="min-w-0">
                 <div className="text-[11px] text-slate-500">Copy invitation code</div>
-                <div className="text-sm font-mono font-extrabold text-[#1D4ED8]">{user.referralCode}</div>
+                <div className="text-sm font-mono font-extrabold text-[#EA580C]">{user.referralCode}</div>
               </div>
               <button
                 type="button"
                 onClick={() => void handleCopy(user.referralCode, 'code')}
-                className="px-4 py-2 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-800 hover:border-[#1D4ED8] cursor-pointer inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-800 hover:border-[#EA580C] cursor-pointer inline-flex items-center gap-1.5"
               >
                 {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                 {copiedCode ? 'Copied' : 'Copy'}
@@ -477,10 +477,10 @@ export function PromotionPage({
                   key={row.label}
                   type="button"
                   onClick={row.onClick}
-                  className="w-full px-5 py-4 flex items-center justify-between hover:bg-blue-50/50 transition-colors cursor-pointer text-left"
+                  className="w-full px-5 py-4 flex items-center justify-between hover:bg-orange-50/50 transition-colors cursor-pointer text-left"
                 >
                   <span className="inline-flex items-center gap-3 text-sm font-semibold text-slate-900">
-                    <span className="w-9 h-9 rounded-xl bg-blue-50 text-[#1D4ED8] flex items-center justify-center">
+                    <span className="w-9 h-9 rounded-xl bg-orange-50 text-[#EA580C] flex items-center justify-center">
                       <Icon className="w-4 h-4" />
                     </span>
                     {row.label}
@@ -494,22 +494,22 @@ export function PromotionPage({
               href="https://t.me/maharajgamessupport"
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full px-5 py-4 flex items-center justify-between hover:bg-blue-50/50 transition-colors"
+              className="w-full px-5 py-4 flex items-center justify-between hover:bg-orange-50/50 transition-colors"
             >
               <span className="inline-flex items-center gap-3 text-sm font-semibold text-slate-900">
-                <span className="w-9 h-9 rounded-xl bg-blue-50 text-[#1D4ED8] flex items-center justify-center">
+                <span className="w-9 h-9 rounded-xl bg-orange-50 text-[#EA580C] flex items-center justify-center">
                   <Headphones className="w-4 h-4" />
                 </span>
                 Agent line customer service (@maharajgamessupport)
               </span>
-              <ExternalLink className="w-4 h-4 text-[#1D4ED8]" />
+              <ExternalLink className="w-4 h-4 text-[#EA580C]" />
             </a>
           </div>
 
           {/* Promotion Data Summary Card */}
           <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <Crown className="w-4 h-4 text-[#1D4ED8]" />
+              <Crown className="w-4 h-4 text-[#EA580C]" />
               <span>Promotion Data</span>
             </div>
             <div className="grid grid-cols-2 gap-4 text-center">
@@ -520,7 +520,7 @@ export function PromotionPage({
                 <div className="text-[11px] text-slate-500">Valid Subordinates</div>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <div className="text-lg font-mono font-extrabold text-[#1D4ED8] tabular-nums">
+                <div className="text-lg font-mono font-extrabold text-[#EA580C] tabular-nums">
                   ₹{(user.referralEarnings || 0).toFixed(2)}
                 </div>
                 <div className="text-[11px] text-slate-500">Total Commission</div>
@@ -550,12 +550,12 @@ export function PromotionPage({
           {/* Top Stats Banner */}
           <div className="royal-blue-gradient text-white rounded-3xl p-5 flex items-center justify-between gap-4 shadow-lg">
             <div>
-              <div className="text-xs text-blue-100 font-medium">
+              <div className="text-xs text-orange-100 font-medium">
                 Valid Subordinates (Deposits ≥ ₹100 · Bets ≥ ₹200 within 30d)
               </div>
               <div className="text-3xl font-mono font-black tabular-nums mt-1">
                 {validSubordinates}{' '}
-                <span className="text-xs font-sans font-semibold text-blue-100">
+                <span className="text-xs font-sans font-semibold text-orange-100">
                   valid / {user.referralCount || 0} invited
                 </span>
               </div>
@@ -602,7 +602,7 @@ export function PromotionPage({
                   <button
                     type="button"
                     onClick={handleDownloadQr}
-                    className="px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-[#1D4ED8] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-blue-100"
+                    className="px-3.5 py-2 rounded-xl bg-orange-50 border border-orange-200 text-[#EA580C] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-orange-100"
                   >
                     <Download className="w-3.5 h-3.5" />
                     Save QR code
@@ -640,7 +640,7 @@ export function PromotionPage({
               <h2 className="text-sm sm:text-base font-extrabold text-slate-900">
                 16-Tier Treasure Chest Rewards (Up to ₹166,666)
               </h2>
-              <span className="text-xs font-mono font-bold text-[#1D4ED8] tabular-nums">
+              <span className="text-xs font-mono font-bold text-[#EA580C] tabular-nums">
                 Valid: {validSubordinates}
               </span>
             </div>
@@ -659,8 +659,8 @@ export function PromotionPage({
                       claimed
                         ? 'bg-emerald-50 border-emerald-200 opacity-80 cursor-default'
                         : ready
-                        ? 'bg-blue-50 border-[#1D4ED8] shadow-md hover:-translate-y-0.5'
-                        : 'bg-slate-50 border-slate-200 hover:border-blue-300'
+                        ? 'bg-orange-50 border-[#EA580C] shadow-md hover:-translate-y-0.5'
+                        : 'bg-slate-50 border-slate-200 hover:border-orange-300'
                     }`}
                   >
                     <div className="text-[11px] font-bold text-slate-600 tabular-nums">
@@ -674,7 +674,7 @@ export function PromotionPage({
                         className="w-full h-full object-cover"
                       />
                     </div>
-                    <div className="font-mono font-black text-sm text-[#1D4ED8] tabular-nums">
+                    <div className="font-mono font-black text-sm text-[#EA580C] tabular-nums">
                       ₹{tier.reward.toLocaleString()}
                     </div>
                     <div
@@ -701,14 +701,14 @@ export function PromotionPage({
           </div>
 
           {/* Official Telegram Channel Card */}
-          <div className="bg-white border border-blue-200 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-sm">
+          <div className="bg-white border border-orange-200 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-sm">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1D4ED8] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-orange-50 text-[#EA580C] flex items-center justify-center shrink-0">
                 <Send className="w-5 h-5" />
               </div>
               <div className="min-w-0">
                 <div className="text-sm font-bold text-slate-900">Maharaj Games Official Channel</div>
-                <div className="text-xs font-mono text-[#1D4ED8] truncate">@maharajoffical</div>
+                <div className="text-xs font-mono text-[#EA580C] truncate">@maharajoffical</div>
               </div>
             </div>
             <a
@@ -742,7 +742,7 @@ export function PromotionPage({
                 onClick={() => setSubDateFilter(f.id)}
                 className={`py-3 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
                   subDateFilter === f.id
-                    ? 'border-[#1D4ED8] text-[#1D4ED8]'
+                    ? 'border-[#EA580C] text-[#EA580C]'
                     : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
@@ -851,9 +851,9 @@ export function PromotionPage({
 
             {activeToolModal === 'commission' && (
               <div className="space-y-3 text-xs text-slate-700">
-                <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between">
+                <div className="p-4 rounded-xl bg-orange-50 border border-orange-200 flex items-center justify-between">
                   <span className="font-bold text-slate-900">Total Earned Rewards</span>
-                  <span className="text-lg font-mono font-black text-[#1D4ED8]">
+                  <span className="text-lg font-mono font-black text-[#EA580C]">
                     ₹{(user.referralEarnings || 0).toFixed(2)}
                   </span>
                 </div>
@@ -886,7 +886,7 @@ export function PromotionPage({
                     className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200"
                   >
                     <span className="font-bold text-slate-900">{row.lvl}</span>
-                    <span className="font-mono font-bold text-[#1D4ED8]">{row.rate} Real-Time Rebate</span>
+                    <span className="font-mono font-bold text-[#EA580C]">{row.rate} Real-Time Rebate</span>
                   </div>
                 ))}
               </div>

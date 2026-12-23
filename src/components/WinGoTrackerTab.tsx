@@ -110,7 +110,7 @@ function formatPredictionText(round: WinGoRoundEntry, label: string): string {
     `🎯 Size: ${round.size.toUpperCase()}`,
     `🎨 Color: ${round.color.toUpperCase()}`,
     `💎 Number: ${round.number}`,
-    `🔗 Play: https://tinyurl.com/29wvkhdy`,
+    `🔗 Play: https://maharajgames.online`,
   ].join('\n');
 }
 

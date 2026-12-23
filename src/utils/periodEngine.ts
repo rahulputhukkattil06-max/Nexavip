@@ -15,7 +15,6 @@ export type MiniGameId =
   | 'baccarat'
   | 'blackjack'
   | 'rummy'
-  | 'sabasports'
   | 'wickets'
   | 'kerala'
   | 'slots_boom'
@@ -49,7 +48,6 @@ export const GAME_CODES: Record<AnyGameId, string> = {
   baccarat: '122',
   blackjack: '123',
   rummy: '124',
-  sabasports: '125',
   wickets: '126',
   kerala: '127',
   slots_boom: '128',

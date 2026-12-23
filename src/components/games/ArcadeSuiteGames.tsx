@@ -6,10 +6,8 @@ import {
   ChevronDown,
   Coins,
   Copy,
-  ExternalLink,
   Flame,
   HelpCircle,
-  Home,
   Minus,
   Plus,
   RefreshCw,
@@ -18,7 +16,6 @@ import {
   Ticket,
   Trash2,
   Trophy,
-  User,
   Wallet,
   X,
 } from 'lucide-react';
@@ -160,182 +157,6 @@ const PAST_KERALA_RESULTS = [
 ];
 
 // ======================================================
-// SABA SPORTS LIVE FIXTURES & DAILY FALLBACK DATA
-// ======================================================
-export type SabaSportCategory =
-  | 'All'
-  | 'Cricket'
-  | 'Kabaddi'
-  | 'Soccer'
-  | 'E-Sports'
-  | 'Basketball'
-  | 'Tennis'
-  | 'Baseball'
-  | 'Table Tennis';
-
-interface SabaLiveFixture {
-  id: string;
-  sport: string;
-  league: string;
-  home: string;
-  away: string;
-  homeScore: number;
-  awayScore: number;
-  clock: string;
-  phase: 'Live' | 'Today' | 'Early';
-  marketsCount: number;
-  odds: { home: number; draw?: number; away: number };
-  spread: { homeLine: string; homeOdds: number; awayLine: string; awayOdds: number };
-  ou: { line: string; overOdds: number; underOdds: number };
-}
-
-interface SabaSlipPick {
-  matchId: string;
-  pickKey: string;
-  label: string;
-  pickName: string;
-  odds: number;
-}
-
-const SABA_FALLBACK_FIXTURES: SabaLiveFixture[] = [
-  {
-    id: 'saba_fb_cricket_1',
-    sport: 'Cricket',
-    league: 'INTERNATIONAL CRICKET SERIES',
-    home: 'India',
-    away: 'Australia',
-    homeScore: 184,
-    awayScore: 142,
-    clock: 'Live · 16.4 Ov',
-    phase: 'Live',
-    marketsCount: 28,
-    odds: { home: 1.54, away: 2.48 },
-    spread: { homeLine: '-12.5 Runs', homeOdds: 1.9, awayLine: '+12.5 Runs', awayOdds: 1.9 },
-    ou: { line: '325.5 Runs', overOdds: 1.88, underOdds: 1.92 },
-  },
-  {
-    id: 'saba_fb_cricket_2',
-    sport: 'Cricket',
-    league: 'T20 PREMIER LEAGUE',
-    home: 'Mumbai Indians',
-    away: 'Chennai Super Kings',
-    homeScore: 0,
-    awayScore: 0,
-    clock: 'Today 19:30 IST',
-    phase: 'Today',
-    marketsCount: 34,
-    odds: { home: 1.86, away: 1.96 },
-    spread: { homeLine: '-1.5 Wkts', homeOdds: 1.92, awayLine: '+1.5 Wkts', awayOdds: 1.88 },
-    ou: { line: '348.5 Runs', overOdds: 1.9, underOdds: 1.9 },
-  },
-  {
-    id: 'saba_fb_soccer_1',
-    sport: 'Soccer',
-    league: 'ENGLISH LEAGUE CUP',
-    home: 'Liverpool',
-    away: 'AFC Bournemouth',
-    homeScore: 2,
-    awayScore: 1,
-    clock: "2H 64'",
-    phase: 'Live',
-    marketsCount: 23,
-    odds: { home: 1.38, draw: 4.85, away: 7.4 },
-    spread: { homeLine: '-0.75', homeOdds: 1.85, awayLine: '+0.75', awayOdds: 2.02 },
-    ou: { line: '3.5', overOdds: 1.94, underOdds: 1.86 },
-  },
-  {
-    id: 'saba_fb_soccer_2',
-    sport: 'Soccer',
-    league: 'ITALY CUP',
-    home: 'Napoli',
-    away: 'Fiorentina',
-    homeScore: 1,
-    awayScore: 1,
-    clock: "2H 52'",
-    phase: 'Live',
-    marketsCount: 21,
-    odds: { home: 2.18, draw: 3.15, away: 3.65 },
-    spread: { homeLine: '-0.25', homeOdds: 1.92, awayLine: '+0.25', awayOdds: 1.95 },
-    ou: { line: '2.5', overOdds: 1.87, underOdds: 1.93 },
-  },
-  {
-    id: 'saba_fb_nba_1',
-    sport: 'Basketball',
-    league: 'NBA',
-    home: 'Boston Celtics',
-    away: 'Los Angeles Lakers',
-    homeScore: 78,
-    awayScore: 73,
-    clock: 'Q3 06:42',
-    phase: 'Live',
-    marketsCount: 19,
-    odds: { home: 1.62, away: 2.32 },
-    spread: { homeLine: '-4.5', homeOdds: 1.9, awayLine: '+4.5', awayOdds: 1.9 },
-    ou: { line: '224.5', overOdds: 1.91, underOdds: 1.89 },
-  },
-  {
-    id: 'saba_fb_kabaddi_1',
-    sport: 'Kabaddi',
-    league: 'PRO KABADDI LEAGUE',
-    home: 'Puneri Paltan',
-    away: 'Jaipur Pink Panthers',
-    homeScore: 26,
-    awayScore: 22,
-    clock: "2H 11'",
-    phase: 'Live',
-    marketsCount: 14,
-    odds: { home: 1.68, away: 2.18 },
-    spread: { homeLine: '-3.5', homeOdds: 1.88, awayLine: '+3.5', awayOdds: 1.92 },
-    ou: { line: '64.5', overOdds: 1.9, underOdds: 1.9 },
-  },
-  {
-    id: 'saba_fb_tennis_1',
-    sport: 'Tennis',
-    league: 'ATP TOUR SINGLES',
-    home: 'Carlos Alcaraz',
-    away: 'Jannik Sinner',
-    homeScore: 0,
-    awayScore: 0,
-    clock: 'Today 21:00 IST',
-    phase: 'Today',
-    marketsCount: 16,
-    odds: { home: 1.92, away: 1.88 },
-    spread: { homeLine: '-1.5 Games', homeOdds: 1.95, awayLine: '+1.5 Games', awayOdds: 1.85 },
-    ou: { line: '22.5 Games', overOdds: 1.9, underOdds: 1.9 },
-  },
-  {
-    id: 'saba_fb_esports_1',
-    sport: 'E-Sports',
-    league: 'VALORANT CHAMPIONS TOUR',
-    home: '9z Team',
-    away: 'Leones',
-    homeScore: 1,
-    awayScore: 0,
-    clock: 'Map 2 Live',
-    phase: 'Live',
-    marketsCount: 12,
-    odds: { home: 1.35, away: 3.1 },
-    spread: { homeLine: '-1.5 Maps', homeOdds: 1.95, awayLine: '+1.5 Maps', awayOdds: 1.85 },
-    ou: { line: '2.5 Maps', overOdds: 2.05, underOdds: 1.75 },
-  },
-  {
-    id: 'saba_fb_soccer_early',
-    sport: 'Soccer',
-    league: 'UEFA CHAMPIONS LEAGUE',
-    home: 'Real Madrid',
-    away: 'Arsenal',
-    homeScore: 0,
-    awayScore: 0,
-    clock: 'Early · Tomorrow',
-    phase: 'Early',
-    marketsCount: 32,
-    odds: { home: 2.05, draw: 3.4, away: 3.55 },
-    spread: { homeLine: '-0.5', homeOdds: 2.02, awayLine: '+0.5', awayOdds: 1.84 },
-    ou: { line: '2.5', overOdds: 1.85, underOdds: 1.95 },
-  },
-];
-
-// ======================================================
 // HI-LO CARD HELPERS
 // ======================================================
 const CARD_RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'] as const;
@@ -360,7 +181,7 @@ function drawRandomCard(): HiloCardObj {
 }
 
 // ======================================================
-// PROBABLY FAIR & SABA LOADING SCREENS
+// PROVABLY FAIR LOADING SCREENS
 // ======================================================
 function SuiteProvablyFairLoading({
   gameId,
@@ -477,71 +298,6 @@ function SuiteProvablyFairLoading({
   );
 }
 
-function SabaPitchLoading({ progress, onBack }: { progress: number; onBack: () => void }) {
-  const rotDeg = (progress * 3.6) % 360;
-  return (
-    <div className="min-h-[520px] rounded-2xl overflow-hidden bg-[#1D2027] text-white flex flex-col select-none border border-slate-800 shadow-2xl">
-      {/* Maroon Top Bar matching Screenshot 03-04-31 */}
-      <div className="bg-[#5B1D1D] px-4 py-2.5 flex items-center justify-between border-b border-black/25">
-        <button
-          type="button"
-          onClick={onBack}
-          className="text-white/90 hover:text-white p-1 cursor-pointer"
-          aria-label="Back"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </button>
-        <span className="text-sm font-bold tracking-wide text-white">SaBa</span>
-        <span className="w-6" />
-      </div>
-
-      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-8">
-        {/* SABA Love the Game Logo */}
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-full bg-[#D91E18] border-2 border-white flex flex-col items-center justify-center font-black leading-none shadow-lg">
-            <span className="text-[10px] tracking-tight">SA</span>
-            <span className="text-[10px] tracking-tight">BA</span>
-            <span className="text-[6px] opacity-85">1998</span>
-          </div>
-          <div className="text-left">
-            <div className="text-3xl font-black tracking-wide text-[#EF4444] leading-none italic">
-              SABA
-            </div>
-            <div className="text-[11px] font-bold text-slate-200 tracking-wide mt-0.5">
-              Love the Game
-            </div>
-          </div>
-        </div>
-
-        {/* Orange-Amber Circular Footballer Ring matching Screenshot 03-04-31 */}
-        <div className="relative w-44 h-44 rounded-full flex items-center justify-center">
-          <div
-            className="absolute inset-0 rounded-full"
-            style={{
-              background: `conic-gradient(from ${rotDeg}deg, #EA7D4B 0deg 145deg, rgba(255,255,255,0.08) 145deg 360deg)`,
-              WebkitMask: 'radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px))',
-              mask: 'radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px))',
-            }}
-          />
-          <div className="w-36 h-36 rounded-full overflow-hidden bg-gradient-to-b from-[#7B92F8] via-[#8B9EFB] to-[#34D399] flex flex-col items-center justify-end relative shadow-inner">
-            <div className="w-full h-11 bg-gradient-to-b from-[#34D399] to-[#059669] border-t border-white/25" />
-            <svg viewBox="0 0 80 80" className="w-24 h-24 absolute bottom-2 right-2">
-              <circle cx="46" cy="20" r="7" fill="#CBD5E1" />
-              <path d="M36 28 L56 28 L60 50 L40 50 Z" fill="#E87A48" />
-              <path d="M40 50 L36 68 M54 50 L58 68" stroke="#1E3A8A" strokeWidth="6" strokeLinecap="round" />
-              <circle cx="38" cy="36" r="7.5" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1.5" />
-              <polygon points="38,32 41,35 39,39 36,39 35,35" fill="#0F172A" />
-            </svg>
-          </div>
-        </div>
-
-        <div className="text-xs sm:text-sm font-medium tracking-[0.35em] text-slate-300">
-          L o a d i n g .
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // Crisp deterministic SVG QR Matrix for Kerala Printed Ticket
 function MiniTicketQr({ seed }: { seed: string }) {
@@ -575,8 +331,7 @@ export function ArcadeSuiteGames({
   onNavigateWallet,
 }: ArcadeSuiteGamesProps) {
   const isProvablyFairGame = gameId === 'dice' || gameId === 'hilo' || gameId === 'limbo';
-  const isSabaGame = gameId === 'sabasports';
-  const needsLoading = isProvablyFairGame || isSabaGame;
+  const needsLoading = isProvablyFairGame;
 
   const [ready, setReady] = useState<boolean>(!needsLoading);
   const [loadingProgress, setLoadingProgress] = useState<number>(0);
@@ -627,22 +382,7 @@ export function ArcadeSuiteGames({
   const [resultsFilter, setResultsFilter] = useState<string>('ALL');
   const [ticketSearchQuery, setTicketSearchQuery] = useState('');
   const [keralaFaqOpen, setKeralaFaqOpen] = useState<'about' | 'faq' | null>(null);
-
-  // SaBa Sportsbook State (SPORTS Only — Google Search Daily Live Tracker)
-  const [sabaView, setSabaView] = useState<'home' | 'lines'>('home');
-  const [sabaBetType, setSabaBetType] = useState<'sports' | 'parlay'>('sports');
-  const [sabaSportFilter, setSabaSportFilter] = useState<SabaSportCategory>('All');
-  const [sabaTimeFilter, setSabaTimeFilter] = useState<'Live' | 'Today' | 'Early' | 'Parlay'>('Live');
-  const [sabaMarketTab, setSabaMarketTab] = useState<'moneyline' | 'hdp' | 'ou'>('moneyline');
-  const [showSabaTutorialBanner, setShowSabaTutorialBanner] = useState(true);
-  const [sabaSearchOpen, setSabaSearchOpen] = useState(false);
-  const [sabaSearchQuery, setSabaSearchQuery] = useState('');
-  const [sabaAccountMenuOpen, setSabaAccountMenuOpen] = useState(false);
-  const [sabaFixtures, setSabaFixtures] = useState<SabaLiveFixture[]>(SABA_FALLBACK_FIXTURES);
-  const [sabaSources, setSabaSources] = useState<Array<{ title: string; url: string }>>([]);
-  const [sabaGrounded, setSabaGrounded] = useState<boolean>(false);
-  const [sabaFeedLoading, setSabaFeedLoading] = useState<boolean>(false);
-  const [selectedSlips, setSelectedSlips] = useState<SabaSlipPick[]>([]);
+  const [copiedTicketId, setCopiedTicketId] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialKeralaCode) {
@@ -650,40 +390,7 @@ export function ArcadeSuiteGames({
     }
   }, [initialKeralaCode]);
 
-  const fetchSabaLiveFeed = useCallback(async () => {
-    setSabaFeedLoading(true);
-    try {
-      const resp = await fetch('/api/saba/live-feed');
-      if (resp.ok) {
-        const data = (await resp.json()) as {
-          ok?: boolean;
-          grounded?: boolean;
-          fixtures?: SabaLiveFixture[];
-          sources?: Array<{ title: string; url: string }>;
-        };
-        if (data.ok && Array.isArray(data.fixtures) && data.fixtures.length > 0) {
-          setSabaFixtures(data.fixtures);
-          setSabaSources(data.sources || []);
-          setSabaGrounded(Boolean(data.grounded));
-        }
-      }
-    } catch {
-      // Keep fallback/last known fixtures silently
-    } finally {
-      setSabaFeedLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (gameId !== 'sabasports') return;
-    void fetchSabaLiveFeed();
-    const timer = window.setInterval(() => {
-      void fetchSabaLiveFeed();
-    }, 60000);
-    return () => window.clearInterval(timer);
-  }, [gameId, fetchSabaLiveFeed]);
-
-  // Loading effect strictly for Dice / HiLo / Limbo / SaBa (NOT Kerala!)
+  // Loading effect strictly for Dice / HiLo / Limbo (NOT Kerala!)
   useEffect(() => {
     setShowHelpModal(false);
     setShowCoinPresets(false);
@@ -728,7 +435,8 @@ export function ArcadeSuiteGames({
       won: boolean,
       multiplier: number,
       summary: string,
-      overrideAmount?: number
+      overrideAmount?: number,
+      extraPayload?: Record<string, unknown>
     ) => {
       if (!phoneToken) {
         setStatusMsg({ type: 'loss', text: 'Please sign in to place bets.' });
@@ -757,6 +465,7 @@ export function ArcadeSuiteGames({
             selection,
             amount: betAmt,
             instantResult: { won, multiplier, summary },
+            ...(extraPayload || {}),
           }),
         });
         const data = (await resp.json()) as {
@@ -943,22 +652,23 @@ export function ArcadeSuiteGames({
     // Realistic Kerala prize odds for batch
     const won = roll < Math.min(0.32, count * 0.04);
     const mult = won ? (roll < 0.005 ? 20 : 2) : 0;
-    const sampleTicket = cartTickets[0];
+    const fullList = cartTickets.join(', ');
     const ok = await submitInstantBet(
-      `${currentKeralaDraw.name}|${currentKeralaDraw.code}|${sampleTicket} (${count} tickets)`,
+      `${currentKeralaDraw.name}|${currentKeralaDraw.code}|${fullList}`,
       won,
       mult,
       won
         ? `${count} Kerala tickets (${currentKeralaDraw.code}) won ₹${(keralaTotalCost * mult).toFixed(0)}!`
-        : `${count} Kerala tickets (${currentKeralaDraw.code}) recorded`,
-      keralaTotalCost
+        : `${count} Kerala tickets (${currentKeralaDraw.code}): ${fullList}`,
+      keralaTotalCost,
+      { keralaTicketNumbers: cartTickets }
     );
     if (ok) {
       setStatusMsg({
         type: won ? 'win' : 'info',
         text: won
           ? `Congratulations! ${count} tickets for ${currentKeralaDraw.code} won ₹${(keralaTotalCost * mult).toFixed(2)}!`
-          : `Purchased ${count} official ${currentKeralaDraw.code} tickets (${cartTickets.slice(0, 3).join(', ')}${count > 3 ? '...' : ''}) for ₹${keralaTotalCost}.`,
+          : `Purchased ${count} ${currentKeralaDraw.code} tickets (${fullList}) for ₹${keralaTotalCost}. View all in My Lotteries.`,
       });
       // Always generate brand new random tickets after purchase
       setSelected4Digits([]);
@@ -968,114 +678,15 @@ export function ArcadeSuiteGames({
     }
   };
 
-  // ======================================================
-  // SABA SPORTS BET HANDLERS (SINGLE + PARLAY, MIN ₹10)
-  // ======================================================
-  const toggleSabaPick = (pick: SabaSlipPick) => {
-    if (sabaBetType === 'parlay' || sabaTimeFilter === 'Parlay') {
-      setSelectedSlips((prev) => {
-        const existsExact = prev.some((p) => p.matchId === pick.matchId && p.pickKey === pick.pickKey);
-        if (existsExact) {
-          return prev.filter((p) => p.matchId !== pick.matchId);
-        }
-        const withoutMatch = prev.filter((p) => p.matchId !== pick.matchId);
-        return [...withoutMatch, pick].slice(0, 8);
-      });
-    } else {
-      setSelectedSlips((prev) =>
-        prev.length === 1 && prev[0].matchId === pick.matchId && prev[0].pickKey === pick.pickKey
-          ? []
-          : [pick]
-      );
-    }
-  };
-
-  const combinedSabaOdds = useMemo(() => {
-    if (selectedSlips.length === 0) return 1;
-    const raw = selectedSlips.reduce((acc, p) => acc * p.odds, 1);
-    return Number(raw.toFixed(2));
-  }, [selectedSlips]);
-
-  const handlePlaceSabaSlip = async () => {
-    if (selectedSlips.length === 0 || busy) return;
-    if (stake < 10) {
-      setStatusMsg({ type: 'loss', text: 'Minimum SaBa Sports stake is ₹10.' });
-      return;
-    }
-    const isParlay = selectedSlips.length > 1;
-    const totalOdds = combinedSabaOdds;
-    const winProb = Math.min(0.75, 0.92 / Math.max(1.1, totalOdds));
-    const won = secureRand() < winProb;
-    const labelStr = selectedSlips.map((p) => `${p.pickName} @ ${p.odds.toFixed(2)}`).join(' + ');
-    const ok = await submitInstantBet(
-      isParlay ? `Parlay (${selectedSlips.length}x): ${labelStr}` : `${selectedSlips[0].label} (${labelStr})`,
-      won,
-      won ? totalOdds : 0,
-      won ? 'SaBa Sports Slip WON' : 'SaBa Sports Slip Settled'
-    );
-    if (ok) {
-      setStatusMsg({
-        type: won ? 'win' : 'loss',
-        text: won
-          ? `Match Slip WON @ ${totalOdds}x! +₹${(stake * totalOdds).toFixed(2)}`
-          : `Slip settled (${selectedSlips.map((p) => p.pickName).join(' + ')}) — Better luck on the next fixture.`,
-      });
-      setSelectedSlips([]);
-    }
-  };
-
   const titleLabel = useMemo(() => {
     const map: Partial<Record<MiniGameId, string>> = {
       dice: 'DICE',
       limbo: 'LIMBO',
       hilo: 'HILO',
-      sabasports: 'SaBa Sportsbook',
       kerala: 'Kerala Lotteries',
     };
     return map[gameId] || gameId.toUpperCase();
   }, [gameId]);
-
-  const sabaCounts = useMemo(() => {
-    const bySport: Record<string, number> = {
-      Cricket: 0,
-      Kabaddi: 0,
-      Soccer: 0,
-      'E-Sports': 0,
-      Basketball: 0,
-      Tennis: 0,
-      Baseball: 0,
-      'Table Tennis': 0,
-    };
-    let live = 0;
-    let today = 0;
-    let early = 0;
-    for (const f of sabaFixtures) {
-      if (f.phase === 'Live') live += 1;
-      else if (f.phase === 'Today') today += 1;
-      else if (f.phase === 'Early') early += 1;
-      if (typeof bySport[f.sport] === 'number') {
-        bySport[f.sport] += 1;
-      }
-    }
-    return { bySport, live, today, early, total: sabaFixtures.length };
-  }, [sabaFixtures]);
-
-  const filteredSabaMatches = useMemo(() => {
-    const q = sabaSearchQuery.trim().toLowerCase();
-    return sabaFixtures.filter((m) => {
-      if (sabaSportFilter !== 'All' && m.sport.toLowerCase() !== sabaSportFilter.toLowerCase()) {
-        return false;
-      }
-      if (sabaTimeFilter !== 'Parlay' && m.phase !== sabaTimeFilter) {
-        return false;
-      }
-      if (q) {
-        const hay = `${m.home} ${m.away} ${m.league} ${m.sport}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [sabaFixtures, sabaSportFilter, sabaTimeFilter, sabaSearchQuery]);
 
   const keralaFilteredTickets = useMemo(() => {
     const list = user.keralaTickets || [];
@@ -1099,25 +710,25 @@ export function ArcadeSuiteGames({
 
   return (
     <div className="max-w-4xl mx-auto space-y-4">
-      {/* Outer Maharaj Games Top Header (hidden during Kerala & SaBa custom headers) */}
-      {gameId !== 'kerala' && gameId !== 'sabasports' && (
-        <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+      {/* Outer Maharaj Games Top Header (hidden during Kerala custom header) */}
+      {gameId !== 'kerala' && (
+        <div className="bg-white border border-orange-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-700 hover:text-[#1D4ED8] cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-700 hover:text-[#EA580C] cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             Back
           </button>
 
-          <h1 className="text-sm font-black tracking-tight text-[#1D4ED8]">
+          <h1 className="text-sm font-black tracking-tight text-[#EA580C]">
             MAHARAJ GAMES · <span className="text-slate-900">{titleLabel}</span>
           </h1>
 
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 text-xs font-mono font-bold text-slate-900 tabular-nums">
-              <Wallet className="w-3.5 h-3.5 text-[#1D4ED8]" />
+              <Wallet className="w-3.5 h-3.5 text-[#EA580C]" />
               ₹{user.balance.toFixed(2)}
             </span>
             <button
@@ -1135,7 +746,6 @@ export function ArcadeSuiteGames({
       {!ready && isProvablyFairGame && (
         <SuiteProvablyFairLoading gameId={gameId as 'dice' | 'hilo' | 'limbo'} progress={loadingProgress} />
       )}
-      {!ready && isSabaGame && <SabaPitchLoading progress={loadingProgress} onBack={onBack} />}
 
       {/* ====================================================== */}
       {/* 1. EXACT DICE ARENA (Purple-Indigo 02-13-06 Theme)     */}
@@ -1264,7 +874,32 @@ export function ArcadeSuiteGames({
             <div className="flex items-center gap-2 bg-[#3A1278] border border-purple-300/25 rounded-full px-3 py-1">
               <div className="pr-1">
                 <div className="text-[9px] text-purple-200 leading-none">Bet INR</div>
-                <div className="font-mono font-bold text-xs tabular-nums">{stake.toFixed(2)}</div>
+                <div className="flex items-center">
+                  <span className="text-[10px] font-bold text-purple-200 mr-0.5">₹</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={10}
+                    max={100000}
+                    step="any"
+                    disabled={busy}
+                    value={stake || ''}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      if (raw === '') {
+                        setStake(0);
+                        return;
+                      }
+                      const parsed = Number(raw);
+                      if (Number.isFinite(parsed) && parsed >= 0) {
+                        setStake(Math.min(100000, parsed));
+                      }
+                    }}
+                    onBlur={() => setStake((v) => (v < 10 ? 10 : Number(v.toFixed(2))))}
+                    aria-label="Dice bet amount"
+                    className="w-16 bg-transparent font-mono font-bold text-xs text-white outline-none tabular-nums"
+                  />
+                </div>
               </div>
               <button
                 type="button"
@@ -1285,7 +920,7 @@ export function ArcadeSuiteGames({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => setStake((v) => Math.min(50000, v + 10))}
+                onClick={() => setStake((v) => Math.min(100000, (v < 10 ? 0 : v) + 10))}
                 className="w-7 h-7 rounded-full bg-[#5B21B6] flex items-center justify-center cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -1312,25 +947,20 @@ export function ArcadeSuiteGames({
             </div>
           </div>
 
-          {showCoinPresets && (
-            <div className="flex flex-wrap gap-2">
-              {[10, 50, 100, 500, 1000].map((amt) => (
-                <button
-                  key={amt}
-                  type="button"
-                  onClick={() => {
-                    setStake(amt);
-                    setShowCoinPresets(false);
-                  }}
-                  className={`px-3 py-1 rounded-full font-mono text-xs font-bold cursor-pointer ${
-                    stake === amt ? 'bg-amber-400 text-slate-950' : 'bg-[#23094A] text-purple-100 border border-purple-300/25'
-                  }`}
-                >
-                  ₹{amt}
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="flex flex-wrap gap-1.5">
+            {[10, 30, 50, 100, 300, 500, 1000].map((amt) => (
+              <button
+                key={amt}
+                type="button"
+                onClick={() => setStake(amt)}
+                className={`px-3 py-1 rounded-full font-mono text-xs font-bold cursor-pointer ${
+                  stake === amt ? 'bg-amber-400 text-slate-950' : 'bg-[#23094A] text-purple-100 border border-purple-300/25'
+                }`}
+              >
+                ₹{amt}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -1441,7 +1071,32 @@ export function ArcadeSuiteGames({
             <div className="flex items-center gap-2 bg-[#8F5905] border border-amber-200/25 rounded-full px-3 py-1">
               <div className="pr-1">
                 <div className="text-[9px] text-amber-100 leading-none">Bet INR</div>
-                <div className="font-mono font-bold text-xs tabular-nums">{stake.toFixed(2)}</div>
+                <div className="flex items-center">
+                  <span className="text-[10px] font-bold text-amber-100 mr-0.5">₹</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={10}
+                    max={100000}
+                    step="any"
+                    disabled={busy}
+                    value={stake || ''}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      if (raw === '') {
+                        setStake(0);
+                        return;
+                      }
+                      const parsed = Number(raw);
+                      if (Number.isFinite(parsed) && parsed >= 0) {
+                        setStake(Math.min(100000, parsed));
+                      }
+                    }}
+                    onBlur={() => setStake((v) => (v < 10 ? 10 : Number(v.toFixed(2))))}
+                    aria-label="HiLo bet amount"
+                    className="w-16 bg-transparent font-mono font-bold text-xs text-white outline-none tabular-nums"
+                  />
+                </div>
               </div>
               <button
                 type="button"
@@ -1462,7 +1117,7 @@ export function ArcadeSuiteGames({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => setStake((v) => Math.min(50000, v + 10))}
+                onClick={() => setStake((v) => Math.min(100000, (v < 10 ? 0 : v) + 10))}
                 className="w-7 h-7 rounded-full bg-[#B47409] flex items-center justify-center cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -1489,25 +1144,20 @@ export function ArcadeSuiteGames({
             </div>
           </div>
 
-          {showCoinPresets && (
-            <div className="flex flex-wrap gap-2">
-              {[10, 50, 100, 500, 1000].map((amt) => (
-                <button
-                  key={amt}
-                  type="button"
-                  onClick={() => {
-                    setStake(amt);
-                    setShowCoinPresets(false);
-                  }}
-                  className={`px-3 py-1 rounded-full font-mono text-xs font-bold cursor-pointer ${
-                    stake === amt ? 'bg-amber-300 text-slate-950' : 'bg-[#6E4203] text-amber-100 border border-amber-200/25'
-                  }`}
-                >
-                  ₹{amt}
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="flex flex-wrap gap-1.5">
+            {[10, 30, 50, 100, 300, 500, 1000].map((amt) => (
+              <button
+                key={amt}
+                type="button"
+                onClick={() => setStake(amt)}
+                className={`px-3 py-1 rounded-full font-mono text-xs font-bold cursor-pointer ${
+                  stake === amt ? 'bg-amber-300 text-slate-950' : 'bg-[#6E4203] text-amber-100 border border-amber-200/25'
+                }`}
+              >
+                ₹{amt}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -1649,7 +1299,32 @@ export function ArcadeSuiteGames({
             <div className="flex items-center gap-2 bg-[#33140A] border border-orange-300/25 rounded-full px-3 py-1">
               <div className="pr-1">
                 <div className="text-[9px] text-orange-200 leading-none">Bet INR</div>
-                <div className="font-mono font-bold text-xs tabular-nums">{stake.toFixed(2)}</div>
+                <div className="flex items-center">
+                  <span className="text-[10px] font-bold text-orange-200 mr-0.5">₹</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={10}
+                    max={100000}
+                    step="any"
+                    disabled={busy}
+                    value={stake || ''}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      if (raw === '') {
+                        setStake(0);
+                        return;
+                      }
+                      const parsed = Number(raw);
+                      if (Number.isFinite(parsed) && parsed >= 0) {
+                        setStake(Math.min(100000, parsed));
+                      }
+                    }}
+                    onBlur={() => setStake((v) => (v < 10 ? 10 : Number(v.toFixed(2))))}
+                    aria-label="Limbo bet amount"
+                    className="w-16 bg-transparent font-mono font-bold text-xs text-white outline-none tabular-nums"
+                  />
+                </div>
               </div>
               <button
                 type="button"
@@ -1670,7 +1345,7 @@ export function ArcadeSuiteGames({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => setStake((v) => Math.min(50000, v + 10))}
+                onClick={() => setStake((v) => Math.min(100000, (v < 10 ? 0 : v) + 10))}
                 className="w-7 h-7 rounded-full bg-[#C2410C] flex items-center justify-center cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -1687,25 +1362,20 @@ export function ArcadeSuiteGames({
             </button>
           </div>
 
-          {showCoinPresets && (
-            <div className="flex flex-wrap gap-2">
-              {[10, 50, 100, 500, 1000].map((amt) => (
-                <button
-                  key={amt}
-                  type="button"
-                  onClick={() => {
-                    setStake(amt);
-                    setShowCoinPresets(false);
-                  }}
-                  className={`px-3 py-1 rounded-full font-mono text-xs font-bold cursor-pointer ${
-                    stake === amt ? 'bg-amber-400 text-slate-950' : 'bg-[#1C0B05] text-orange-100 border border-orange-300/25'
-                  }`}
-                >
-                  ₹{amt}
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="flex flex-wrap gap-1.5">
+            {[10, 30, 50, 100, 300, 500, 1000].map((amt) => (
+              <button
+                key={amt}
+                type="button"
+                onClick={() => setStake(amt)}
+                className={`px-3 py-1 rounded-full font-mono text-xs font-bold cursor-pointer ${
+                  stake === amt ? 'bg-amber-400 text-slate-950' : 'bg-[#1C0B05] text-orange-100 border border-orange-300/25'
+                }`}
+              >
+                ₹{amt}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -2166,680 +1836,34 @@ export function ArcadeSuiteGames({
         </div>
       )}
 
-      {/* ====================================================== */}
-      {/* 5. SABA SPORTSBOOK (SPORTS ONLY + GOOGLE LIVE FEED)    */}
-      {/* ====================================================== */}
-      {ready && gameId === 'sabasports' && (
-        <div className="rounded-2xl overflow-hidden bg-[#161920] border border-slate-800 text-white shadow-2xl relative">
-          {/* Maroon Top Bar matching Screenshots */}
-          <div className="bg-[#5B1D1D] px-4 py-2.5 flex items-center justify-between border-b border-black/30">
-            <button
-              type="button"
-              onClick={onBack}
-              className="inline-flex items-center gap-1 text-xs font-bold text-white/90 hover:text-white cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Lobby</span>
-            </button>
-            <span className="text-sm font-bold tracking-wide text-white">SaBa</span>
-            <span className="w-12" />
-          </div>
-
-          {/* Dark SABA Bar: Logo, Search, Tutorial, Sync, User Funds */}
-          <div className="px-4 py-2.5 bg-[#20242C] border-b border-white/10 flex flex-wrap items-center justify-between gap-2 relative">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-full bg-[#D91E18] border border-white/85 flex flex-col items-center justify-center font-black leading-none text-[8px]">
-                <span>SA</span>
-                <span>BA</span>
-                <span className="text-[5px] opacity-80">1998</span>
-              </div>
-              <div>
-                <div className="text-lg font-black italic text-[#EF4444] leading-none">SABA</div>
-                <div className="text-[10px] text-slate-300 leading-none">Love the Game</div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setSabaSearchOpen((v) => !v)}
-                className="w-8 h-8 rounded-full bg-[#2A2E39] border border-white/10 flex items-center justify-center text-slate-200 hover:text-white cursor-pointer"
-                title="Search matches"
-              >
-                <Search className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowHelpModal((v) => !v)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#2A2E39] border border-white/10 text-xs font-semibold text-slate-200 hover:text-white cursor-pointer"
-              >
-                <HelpCircle className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Betting Tutorial</span>
-              </button>
-              <button
-                type="button"
-                disabled={sabaFeedLoading}
-                onClick={() => void fetchSabaLiveFeed()}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#2A2E39] border border-white/10 text-[11px] font-semibold text-sky-300 hover:text-white cursor-pointer disabled:opacity-50"
-                title="Refresh daily Google live scores"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${sabaFeedLoading ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">{sabaGrounded ? 'Live' : 'Sync'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSabaAccountMenuOpen((v) => !v)}
-                className="w-8 h-8 rounded-full bg-[#1C2E4A] border-2 border-[#38BDF8] flex items-center justify-center text-[#38BDF8] cursor-pointer"
-                title="Available Funds"
-              >
-                <User className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* User Funds Dropdown matching Screenshot 03-08-19 */}
-            {sabaAccountMenuOpen && (
-              <div className="absolute right-3 top-14 z-40 w-72 rounded-xl bg-[#343944] border border-white/15 shadow-2xl overflow-hidden text-xs">
-                <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-7 h-7 rounded-full bg-[#1C2E4A] border border-[#38BDF8] flex items-center justify-center text-[#38BDF8] shrink-0">
-                      <User className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="font-mono font-bold text-slate-100 truncate">
-                      {user.fullName || `UID_${user.uidNumber}`}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSabaAccountMenuOpen(false)}
-                    className="text-slate-400 hover:text-white cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-                <div className="p-4 space-y-2.5 bg-[#2B303A]">
-                  <div>
-                    <div className="text-[11px] text-slate-400">Available Funds</div>
-                    <div className="text-sm font-mono font-black text-white tabular-nums">
-                      INR {user.balance.toFixed(2)}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-slate-400">Pending Funds</div>
-                    <div className="text-sm font-mono font-black text-slate-200 tabular-nums">
-                      INR {selectedSlips.length > 0 ? stake.toFixed(2) : '0.00'}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {sabaSearchOpen && (
-            <div className="px-4 py-2.5 bg-[#1B1F27] border-b border-white/10 flex items-center gap-2">
-              <Search className="w-4 h-4 text-slate-400 shrink-0" />
-              <input
-                type="text"
-                value={sabaSearchQuery}
-                onChange={(e) => {
-                  setSabaSearchQuery(e.target.value);
-                  setSabaView('lines');
-                }}
-                placeholder="Search team, league, or sport..."
-                className="flex-1 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none"
-              />
-              {sabaSearchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSabaSearchQuery('')}
-                  className="text-slate-400 hover:text-white cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          )}
-
-          {showHelpModal && (
-            <div className="px-4 py-3 bg-[#242934] border-b border-white/10 text-xs text-slate-200">
-              Select <strong>Sports</strong> for Single bets or <strong>Parlay</strong> for multi-match combos. Tap any team or odds box to add to your Bet Slip (minimum ₹10). Daily live scores and upcoming fixtures sync automatically via Google Search.
-            </div>
-          )}
-
-          {/* Left Navigation + Right Sports Grid (SPORTS ONLY — NO GAMES) */}
-          <div className="grid grid-cols-1 md:grid-cols-12 min-h-[460px]">
-            {/* Left Sidebar matching Screenshot 03-04-51 / 03-05-24 */}
-            <aside className="md:col-span-4 lg:col-span-3 bg-[#1B1F27] border-b md:border-b-0 md:border-r border-white/10 p-3 space-y-3">
-              {/* SPORTS Header Badge (GAMES removed) */}
-              <button
-                type="button"
-                onClick={() => {
-                  setSabaView('home');
-                  setSabaSportFilter('All');
-                }}
-                className="w-full py-2 px-3 rounded-lg text-xs font-bold border border-[#38BDF8] bg-[#1D4ED8]/25 text-white flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Trophy className="w-3.5 h-3.5 text-[#38BDF8]" />
-                <span>SPORTS</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSabaView('home');
-                  setSabaSportFilter('All');
-                }}
-                className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                  sabaView === 'home' ? 'text-[#38BDF8] bg-[#242936]' : 'text-slate-300 hover:bg-[#242936]'
-                }`}
-              >
-                <Home className="w-3.5 h-3.5" />
-                <span>Home</span>
-              </button>
-
-              <div className="space-y-1.5 border-t border-white/10 pt-2.5">
-                <div className="text-[11px] font-bold text-slate-400 px-1">Hot Events</div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSabaSportFilter('Basketball');
-                    setSabaView('lines');
-                  }}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-200 hover:bg-[#262B38] cursor-pointer"
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                    NBA
-                  </span>
-                  <span className="px-1.5 py-0.5 rounded bg-[#2B3140] text-slate-200 text-[10px] font-mono">
-                    {sabaCounts.bySport.Basketball}
-                  </span>
-                </button>
-              </div>
-
-              {/* Sports | Parlay Switch */}
-              <div className="bg-[#12151B] rounded-lg p-1 grid grid-cols-2 text-[11px] font-bold">
-                <button
-                  type="button"
-                  onClick={() => setSabaBetType('sports')}
-                  className={`py-1.5 rounded cursor-pointer ${
-                    sabaBetType === 'sports' ? 'bg-[#2B303D] text-white' : 'text-slate-400'
-                  }`}
-                >
-                  Sports
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSabaBetType('parlay');
-                    setSabaTimeFilter('Parlay');
-                    setSabaView('lines');
-                  }}
-                  className={`py-1.5 rounded cursor-pointer ${
-                    sabaBetType === 'parlay' ? 'bg-[#2B303D] text-white' : 'text-slate-400'
-                  }`}
-                >
-                  Parlay
-                </button>
-              </div>
-
-              {/* Sport Category List */}
-              <div className="flex md:flex-col gap-1 overflow-x-auto md:overflow-x-visible pb-1">
-                {(
-                  [
-                    { id: 'Cricket', count: sabaCounts.bySport.Cricket },
-                    { id: 'Kabaddi', count: sabaCounts.bySport.Kabaddi },
-                    { id: 'Soccer', count: sabaCounts.bySport.Soccer },
-                    { id: 'E-Sports', count: sabaCounts.bySport['E-Sports'] },
-                    { id: 'Basketball', count: sabaCounts.bySport.Basketball },
-                    { id: 'Tennis', count: sabaCounts.bySport.Tennis },
-                    { id: 'Baseball', count: sabaCounts.bySport.Baseball },
-                    { id: 'Table Tennis', count: sabaCounts.bySport['Table Tennis'] },
-                    { id: 'All', count: sabaCounts.total },
-                  ] as const
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setSabaSportFilter(item.id);
-                      setSabaView('lines');
-                    }}
-                    className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-semibold shrink-0 cursor-pointer ${
-                      sabaSportFilter === item.id && sabaView === 'lines'
-                        ? 'bg-[#2A2F3D] text-white border border-[#38BDF8]/40'
-                        : 'text-slate-300 hover:bg-[#252A36]'
-                    }`}
-                  >
-                    <span>{item.id === 'All' ? 'All Sports' : item.id}</span>
-                    <span className="px-1.5 py-0.5 rounded bg-[#2B3140] text-slate-200 text-[10px] font-mono">
-                      {item.count}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </aside>
-
-            {/* Right Column: Home Category View OR Live/Upcoming Match Lines View */}
-            <div className="md:col-span-8 lg:col-span-9 p-3 sm:p-4 space-y-3 bg-[#14171D]">
-              {/* Top Phase Tabs matching Screenshot 03-04-51 & 03-05-24 */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                  {(
-                    [
-                      { id: 'Live', count: sabaCounts.live },
-                      { id: 'Today', count: sabaCounts.today },
-                      { id: 'Early', count: sabaCounts.early },
-                      { id: 'Parlay', count: sabaCounts.total },
-                    ] as const
-                  ).map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => {
-                        setSabaTimeFilter(t.id);
-                        if (t.id === 'Parlay') setSabaBetType('parlay');
-                        setSabaView('lines');
-                      }}
-                      className={`px-3 py-1.5 rounded-md text-xs font-bold cursor-pointer border shrink-0 flex items-center gap-1.5 ${
-                        sabaTimeFilter === t.id && sabaView === 'lines'
-                          ? 'bg-[#1D4E89] border-[#38BDF8] text-white'
-                          : 'bg-[#222631] border-white/10 text-slate-300 hover:border-white/25'
-                      }`}
-                    >
-                      <span>{t.id}</span>
-                      <span className="text-[11px] font-mono text-sky-300">{t.count}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {sabaView === 'home' ? (
-                /* Category Banner List matching Screenshots 03-04-51 / 03-04-53 / 03-04-56 */
-                <div className="space-y-2.5">
-                  {(
-                    [
-                      { sport: 'Cricket' as const, label: 'Cricket', tag: 'CRICKET', accent: 'from-[#2A2E38] to-[#1D212A]' },
-                      { sport: 'Kabaddi' as const, label: 'Kabaddi', tag: 'KABADDI', accent: 'from-[#2A2E38] to-[#1D212A]' },
-                      { sport: 'Soccer' as const, label: 'Soccer', tag: 'SOCCER', accent: 'from-[#2A2E38] to-[#1D212A]' },
-                      { sport: 'E-Sports' as const, label: 'E-Sports', tag: 'E-SPORTS', accent: 'from-[#2A2E38] to-[#1D212A]' },
-                      { sport: 'Basketball' as const, label: 'Basketball', tag: 'BASKETBALL', accent: 'from-[#2A2E38] to-[#1D212A]' },
-                      { sport: 'Tennis' as const, label: 'Tennis', tag: 'TENNIS', accent: 'from-[#2A2E38] to-[#1D212A]' },
-                    ] as const
-                  ).map((cat) => (
-                    <button
-                      key={cat.sport}
-                      type="button"
-                      onClick={() => {
-                        setSabaSportFilter(cat.sport);
-                        const hasLive = sabaFixtures.some((f) => f.sport === cat.sport && f.phase === 'Live');
-                        const hasToday = sabaFixtures.some((f) => f.sport === cat.sport && f.phase === 'Today');
-                        setSabaTimeFilter(hasLive ? 'Live' : hasToday ? 'Today' : 'Parlay');
-                        setSabaView('lines');
-                      }}
-                      className={`w-full rounded-xl bg-gradient-to-r ${cat.accent} border border-white/10 hover:border-[#38BDF8]/60 px-4 py-3.5 flex items-center justify-between text-left relative overflow-hidden cursor-pointer transition-colors`}
-                    >
-                      <div className="z-10">
-                        <div className="text-xs font-semibold text-slate-300">{cat.label}</div>
-                        <div className="text-2xl font-black font-mono text-white tabular-nums mt-0.5">
-                          {sabaCounts.bySport[cat.sport] || 0}
-                        </div>
-                      </div>
-                      <span className="text-xl sm:text-2xl font-black tracking-wider text-white/10 select-none">
-                        {cat.tag}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                /* Match Lines View matching Screenshots 03-05-24 & 03-08-19 */
-                <>
-                  {/* FT. 1X2 / FT. HDP / FT. O/U Tabs */}
-                  <div className="grid grid-cols-3 bg-[#232732] rounded-lg overflow-hidden text-xs font-bold border border-white/10">
-                    {(
-                      [
-                        { id: 'moneyline', label: 'FT. 1X2' },
-                        { id: 'hdp', label: 'FT. HDP' },
-                        { id: 'ou', label: 'FT. O/U' },
-                      ] as const
-                    ).map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => setSabaMarketTab(m.id)}
-                        className={`py-2 cursor-pointer ${
-                          sabaMarketTab === m.id ? 'bg-[#1D9BF0] text-white' : 'text-slate-300 hover:text-white'
-                        }`}
-                      >
-                        {m.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Yellow Tutorial Strip matching Screenshot 03-05-24 */}
-                  {showSabaTutorialBanner && (
-                    <div className="bg-[#FEF9C3] text-slate-900 rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-xs">
-                      <div className="flex items-center gap-2 font-semibold">
-                        <span className="w-5 h-5 rounded-full bg-amber-400 text-slate-950 font-black flex items-center justify-center shrink-0">
-                          ?
-                        </span>
-                        <span>Predict the winning team — Tap any odds box below to bet!</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowSabaTutorialBanner(false)}
-                        className="text-slate-600 hover:text-slate-900 cursor-pointer shrink-0"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Fixtures List */}
-                  <div className="space-y-2.5">
-                    {filteredSabaMatches.length === 0 ? (
-                      <div className="rounded-xl bg-[#20242E] border border-white/10 p-6 text-center space-y-2">
-                        <div className="text-xs text-slate-300">
-                          No {sabaTimeFilter} matches currently listed for {sabaSportFilter === 'All' ? 'this filter' : sabaSportFilter}.
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSabaSportFilter('All');
-                            setSabaTimeFilter('Parlay');
-                          }}
-                          className="px-4 py-1.5 rounded-full bg-[#1D9BF0] text-white text-xs font-bold cursor-pointer"
-                        >
-                          Show All Matches
-                        </button>
-                      </div>
-                    ) : (
-                      filteredSabaMatches.map((m) => {
-                        const isHomeSelected = selectedSlips.some(
-                          (p) => p.matchId === m.id && p.pickKey.endsWith(':home')
-                        );
-                        const isAwaySelected = selectedSlips.some(
-                          (p) => p.matchId === m.id && p.pickKey.endsWith(':away')
-                        );
-                        const isDrawSelected = selectedSlips.some(
-                          (p) => p.matchId === m.id && p.pickKey.endsWith(':draw')
-                        );
-
-                        const homeDisplay =
-                          sabaMarketTab === 'moneyline'
-                            ? m.odds.home.toFixed(2)
-                            : sabaMarketTab === 'hdp'
-                            ? `${m.spread.homeLine} (${m.spread.homeOdds.toFixed(2)})`
-                            : `O ${m.ou.line} (${m.ou.overOdds.toFixed(2)})`;
-
-                        const awayDisplay =
-                          sabaMarketTab === 'moneyline'
-                            ? m.odds.away.toFixed(2)
-                            : sabaMarketTab === 'hdp'
-                            ? `${m.spread.awayLine} (${m.spread.awayOdds.toFixed(2)})`
-                            : `U ${m.ou.line} (${m.ou.underOdds.toFixed(2)})`;
-
-                        const homeOddsVal =
-                          sabaMarketTab === 'moneyline'
-                            ? m.odds.home
-                            : sabaMarketTab === 'hdp'
-                            ? m.spread.homeOdds
-                            : m.ou.overOdds;
-
-                        const awayOddsVal =
-                          sabaMarketTab === 'moneyline'
-                            ? m.odds.away
-                            : sabaMarketTab === 'hdp'
-                            ? m.spread.awayOdds
-                            : m.ou.underOdds;
-
-                        return (
-                          <div
-                            key={m.id}
-                            className="rounded-xl bg-[#20242E] border border-white/10 overflow-hidden"
-                          >
-                            {/* League Bar */}
-                            <div className="px-3 py-2 bg-[#262B37] border-b border-white/5 flex items-center justify-between text-[11px]">
-                              <span className="font-bold text-slate-200 uppercase truncate">{m.league}</span>
-                              <span className="text-sky-300 font-semibold shrink-0">{m.sport}</span>
-                            </div>
-
-                            <div className="p-3 space-y-2">
-                              {/* Home Row */}
-                              <div className="grid grid-cols-12 gap-2 items-center">
-                                <div className="col-span-6 text-xs sm:text-sm font-bold text-[#FB7185] truncate">
-                                  {m.home}
-                                </div>
-                                <div className="col-span-1 text-right font-mono font-black text-sm text-[#F59E0B] tabular-nums">
-                                  {m.phase === 'Live' ? m.homeScore : ''}
-                                </div>
-                                <div className="col-span-5">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      toggleSabaPick({
-                                        matchId: m.id,
-                                        pickKey: `${sabaMarketTab}:home`,
-                                        label: `${m.home} vs ${m.away}`,
-                                        pickName:
-                                          sabaMarketTab === 'ou'
-                                            ? `Over ${m.ou.line} (${m.home} vs ${m.away})`
-                                            : m.home,
-                                        odds: homeOddsVal,
-                                      })
-                                    }
-                                    className={`w-full py-2 px-2 rounded-lg font-mono text-xs font-bold border cursor-pointer transition-colors ${
-                                      isHomeSelected
-                                        ? 'bg-[#1D9BF0] border-sky-300 text-white'
-                                        : 'bg-[#2C313F] border-white/10 text-white hover:border-sky-400'
-                                    }`}
-                                  >
-                                    {homeDisplay}
-                                  </button>
-                                </div>
-                              </div>
-
-                              {/* Away Row */}
-                              <div className="grid grid-cols-12 gap-2 items-center">
-                                <div className="col-span-6 text-xs sm:text-sm font-semibold text-white truncate">
-                                  {m.away}
-                                </div>
-                                <div className="col-span-1 text-right font-mono font-black text-sm text-[#F59E0B] tabular-nums">
-                                  {m.phase === 'Live' ? m.awayScore : ''}
-                                </div>
-                                <div className="col-span-5">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      toggleSabaPick({
-                                        matchId: m.id,
-                                        pickKey: `${sabaMarketTab}:away`,
-                                        label: `${m.home} vs ${m.away}`,
-                                        pickName:
-                                          sabaMarketTab === 'ou'
-                                            ? `Under ${m.ou.line} (${m.home} vs ${m.away})`
-                                            : m.away,
-                                        odds: awayOddsVal,
-                                      })
-                                    }
-                                    className={`w-full py-2 px-2 rounded-lg font-mono text-xs font-bold border cursor-pointer transition-colors ${
-                                      isAwaySelected
-                                        ? 'bg-[#1D9BF0] border-sky-300 text-white'
-                                        : 'bg-[#2C313F] border-white/10 text-white hover:border-sky-400'
-                                    }`}
-                                  >
-                                    {awayDisplay}
-                                  </button>
-                                </div>
-                              </div>
-
-                              {/* Draw Row for Soccer FT. 1X2 */}
-                              {sabaMarketTab === 'moneyline' && typeof m.odds.draw === 'number' && (
-                                <div className="grid grid-cols-12 gap-2 items-center">
-                                  <div className="col-span-7 text-xs font-semibold text-slate-300">Draw</div>
-                                  <div className="col-span-5">
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        toggleSabaPick({
-                                          matchId: m.id,
-                                          pickKey: 'moneyline:draw',
-                                          label: `${m.home} vs ${m.away}`,
-                                          pickName: `Draw (${m.home} vs ${m.away})`,
-                                          odds: m.odds.draw as number,
-                                        })
-                                      }
-                                      className={`w-full py-2 px-2 rounded-lg font-mono text-xs font-bold border cursor-pointer transition-colors ${
-                                        isDrawSelected
-                                          ? 'bg-[#1D9BF0] border-sky-300 text-white'
-                                          : 'bg-[#2C313F] border-white/10 text-white hover:border-sky-400'
-                                      }`}
-                                    >
-                                      {m.odds.draw.toFixed(2)}
-                                    </button>
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* Bottom Match Clock + Market Count Pill */}
-                              <div className="flex items-center justify-between pt-1 text-[11px]">
-                                <span className="text-slate-400 font-medium">{m.clock}</span>
-                                <span className="px-2 py-0.5 rounded bg-[#1D9BF0] text-white font-mono font-bold text-[10px]">
-                                  {m.marketsCount}+
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                </>
-              )}
-
-              {/* Active Single / Parlay Bet Slip Drawer (Minimum ₹10) */}
-              {selectedSlips.length > 0 && (
-                <div className="rounded-xl bg-[#0F172A] border border-sky-400/60 p-3.5 space-y-3 shadow-lg">
-                  <div className="flex items-center justify-between text-xs">
-                    <div>
-                      <div className="text-sky-300 font-bold">
-                        {selectedSlips.length > 1
-                          ? `Parlay (${selectedSlips.length} Legs) @ ${combinedSabaOdds.toFixed(2)}x`
-                          : `${selectedSlips[0].pickName} @ ${selectedSlips[0].odds.toFixed(2)}`}
-                      </div>
-                      <div className="text-slate-400">
-                        {selectedSlips.map((s) => s.pickName).join(' · ')}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedSlips([])}
-                      className="text-slate-400 hover:text-white cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => setStake((v) => Math.max(10, v - 10))}
-                        className="w-7 h-7 rounded bg-slate-800 text-white flex items-center justify-center cursor-pointer"
-                      >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="font-mono font-bold text-xs text-white px-2">₹{stake}</span>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => setStake((v) => Math.min(50000, v + 10))}
-                        className="w-7 h-7 rounded bg-slate-800 text-white flex items-center justify-center cursor-pointer"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {[10, 50, 100, 500, 1000].map((amt) => (
-                        <button
-                          key={amt}
-                          type="button"
-                          onClick={() => setStake(amt)}
-                          className={`px-2.5 py-1 rounded-md font-mono text-xs font-bold cursor-pointer ${
-                            stake === amt ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-200'
-                          }`}
-                        >
-                          ₹{amt}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void handlePlaceSabaSlip()}
-                    className="w-full py-2.5 rounded-lg bg-[#0284C7] hover:bg-sky-500 text-white font-extrabold text-xs cursor-pointer"
-                  >
-                    {busy
-                      ? 'Placing Slip...'
-                      : `Place Bet ₹${stake} · Win ₹${(stake * combinedSabaOdds).toFixed(2)}`}
-                  </button>
-                </div>
-              )}
-
-              {/* Grounded Google Search Live Sources Footer */}
-              {sabaSources.length > 0 && (
-                <div className="pt-2 border-t border-white/10 flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
-                  <span className="font-semibold text-slate-300">Live Score Sources:</span>
-                  {sabaSources.map((src, i) => (
-                    <a
-                      key={`${src.url}_${i}`}
-                      href={src.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-sky-400 hover:text-sky-300 underline"
-                    >
-                      <span>{src.title}</span>
-                      <ExternalLink className="w-2.5 h-2.5" />
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Feedback Banner */}
       {statusMsg && (
         <div
-          className={`p-3.5 rounded-xl border text-xs flex items-center gap-2 ${
+          className={`p-3.5 rounded-xl border text-xs flex items-start gap-2 ${
             statusMsg.type === 'win'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
               : statusMsg.type === 'loss'
               ? 'bg-red-50 border-red-200 text-red-700'
-              : 'bg-blue-50 border-blue-200 text-[#1D4ED8]'
+              : 'bg-orange-50 border-orange-200 text-[#C2410C]'
           }`}
         >
           {statusMsg.type === 'win' ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
           ) : statusMsg.type === 'loss' ? (
-            <ShieldAlert className="w-4 h-4 text-red-600 shrink-0" />
+            <ShieldAlert className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
           ) : (
-            <Ticket className="w-4 h-4 text-[#1D4ED8] shrink-0" />
+            <Ticket className="w-4 h-4 text-[#EA580C] shrink-0 mt-0.5" />
           )}
-          <span className="font-semibold">{statusMsg.text}</span>
+          <span className="font-semibold break-words">{statusMsg.text}</span>
         </div>
       )}
 
       {/* Recent Bets */}
       {ready && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2 shadow-xs">
+        <div className="bg-white border border-orange-100 rounded-2xl p-4 space-y-2 shadow-xs">
           <div className="flex items-center justify-between text-xs font-bold text-slate-900">
             <span className="inline-flex items-center gap-1.5">
-              <Trophy className="w-4 h-4 text-[#1D4ED8]" />
+              <Trophy className="w-4 h-4 text-[#EA580C]" />
               Recent Plays
             </span>
             <span className="font-mono text-slate-500">
@@ -2940,59 +1964,113 @@ export function ArcadeSuiteGames({
 
       {showMyLotteriesModal && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3 sm:p-6">
-          <div className="w-full max-w-xl max-h-[85vh] bg-white rounded-2xl overflow-hidden flex flex-col shadow-2xl">
-            <div className="bg-[#059669] text-white px-4 py-3 flex items-center justify-between">
-              <span className="font-extrabold text-sm">My Lotteries</span>
+          <div className="w-full max-w-xl max-h-[85vh] bg-white rounded-2xl overflow-hidden flex flex-col shadow-2xl border border-orange-200">
+            <div className="royal-blue-gradient text-white px-4 py-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="font-extrabold text-sm">My Lotteries</span>
+                <span className="px-2 py-0.5 rounded-full bg-white/20 text-[11px] font-mono font-bold">
+                  {keralaFilteredTickets.length}
+                </span>
+              </div>
               <button type="button" onClick={() => setShowMyLotteriesModal(false)} className="cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="grid grid-cols-3 border-b border-slate-200 text-xs font-bold">
+            <div className="grid grid-cols-3 border-b border-orange-100 text-xs font-bold">
               {(['To be drawn', 'Drawn', 'Won'] as const).map((tab) => (
                 <button
                   key={tab}
                   type="button"
                   onClick={() => setMyLotteriesTab(tab)}
-                  className={`py-2.5 cursor-pointer ${
-                    myLotteriesTab === tab ? 'bg-[#10B981] text-white' : 'text-slate-600'
+                  className={`py-2.5 cursor-pointer transition-colors ${
+                    myLotteriesTab === tab
+                      ? 'bg-[#F97316] text-white'
+                      : 'text-slate-600 hover:bg-orange-50'
                   }`}
                 >
                   {tab}
                 </button>
               ))}
             </div>
-            <div className="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-1.5">
+            <div className="p-3 bg-orange-50/60 border-b border-orange-100 flex flex-wrap gap-1.5">
               {['ALL', ...KERALA_DRAWS.map((d) => d.name)].map((name) => (
                 <button
                   key={name}
                   type="button"
                   onClick={() => setMyLotteriesFilter(name)}
-                  className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer ${
-                    myLotteriesFilter === name ? 'bg-[#059669] text-white' : 'bg-white border border-slate-200 text-slate-600'
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer ${
+                    myLotteriesFilter === name
+                      ? 'bg-[#EA580C] text-white'
+                      : 'bg-white border border-orange-200 text-slate-700 hover:border-[#F97316]'
                   }`}
                 >
                   {name}
                 </button>
               ))}
             </div>
-            <div className="p-4 overflow-y-auto space-y-2 flex-1">
+            <div className="p-4 overflow-y-auto space-y-2.5 flex-1">
               {keralaFilteredTickets.length === 0 ? (
                 <div className="py-12 text-center text-xs text-slate-400">No tickets in this category yet.</div>
               ) : (
                 keralaFilteredTickets.map((tk) => (
                   <div
                     key={tk.id}
-                    className="flex items-center justify-between text-xs px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200"
+                    className="rounded-xl bg-orange-50/50 border border-orange-200 px-3.5 py-3 space-y-2"
                   >
-                    <div>
-                      <div className="font-bold text-slate-900">
-                        {tk.lotteryName} ({tk.drawCode})
+                    <div className="flex items-start justify-between gap-2 text-xs">
+                      <div className="min-w-0">
+                        <div className="font-extrabold text-slate-900">
+                          {tk.lotteryName} <span className="font-mono text-[#C2410C]">({tk.drawCode})</span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                          {tk.createdAtMs ? new Date(tk.createdAtMs).toLocaleString() : ''}
+                        </div>
                       </div>
-                      <div className="font-mono text-emerald-700 font-bold">#{tk.ticketNumber}</div>
+                      <span
+                        className={`px-2 py-0.5 rounded-md font-mono font-bold text-[11px] shrink-0 ${
+                          tk.status === 'Won'
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : tk.status === 'Pending'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {tk.status === 'Won' ? `+₹${tk.payout}` : tk.status === 'Pending' ? `₹${tk.amount || 50} Active` : `₹${tk.amount || 50} Drawn`}
+                      </span>
                     </div>
-                    <span className={`font-mono font-bold ${tk.status === 'Won' ? 'text-emerald-600' : 'text-slate-500'}`}>
-                      {tk.status === 'Won' ? `+₹${tk.payout}` : '₹50 Drawn'}
-                    </span>
+
+                    <div className="flex items-center justify-between gap-2 bg-white border border-orange-200 rounded-lg px-3 py-2">
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Full Ticket Number
+                        </div>
+                        <div className="font-mono text-sm font-black text-[#C2410C] tracking-wider whitespace-normal break-all select-all">
+                          {tk.ticketNumber}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(String(tk.ticketNumber || '')).catch(() => undefined);
+                          setCopiedTicketId(tk.id);
+                          window.setTimeout(() => setCopiedTicketId((prev) => (prev === tk.id ? null : prev)), 1500);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-orange-100 hover:bg-orange-200 text-[#C2410C] text-[11px] font-bold shrink-0 cursor-pointer"
+                        title="Copy full ticket number"
+                      >
+                        {copiedTicketId === tk.id ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
                 ))
               )}

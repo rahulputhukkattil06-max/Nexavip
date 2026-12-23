@@ -365,7 +365,7 @@ export function WalletPage({
           contact: user.mobile || '',
           name: user.fullName || `Member ${user.uidNumber}`,
         },
-        theme: { color: '#1D4ED8' },
+        theme: { color: '#EA580C' },
         handler: async (response: RazorpaySuccessPayload) => {
           try {
             const verifyResp = await fetch('/api/razorpay/verify-payment', {
@@ -783,7 +783,7 @@ export function WalletPage({
       {/* Royal Blue Balance Card */}
       <div className="royal-blue-gradient text-white rounded-2xl p-6 flex flex-col justify-between min-h-[124px] shadow-md">
         <div className="flex items-center justify-between">
-          <div className="inline-flex items-center gap-2 text-sm font-semibold text-blue-100">
+          <div className="inline-flex items-center gap-2 text-sm font-semibold text-orange-100">
             <WalletIcon className="w-4 h-4" />
             <span>{subTab === 'withdraw' ? 'Available balance' : 'Balance'}</span>
           </div>
@@ -801,7 +801,7 @@ export function WalletPage({
           <div className="text-3xl sm:text-4xl font-mono font-bold tabular-nums">
             ₹{user.balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <div className="font-mono text-xs font-semibold text-blue-100">UID {user.uidNumber}</div>
+          <div className="font-mono text-xs font-semibold text-orange-100">UID {user.uidNumber}</div>
         </div>
       </div>
 
@@ -831,14 +831,14 @@ export function WalletPage({
               className={`relative rounded-2xl p-5 flex flex-col items-center justify-center gap-2.5 border transition-all cursor-pointer ${
                 depMethod === 'UPI'
                   ? 'royal-blue-gradient text-white border-blue-700 font-bold shadow-lg'
-                  : 'bg-white text-slate-900 border-slate-200 hover:border-blue-400 shadow-sm'
+                  : 'bg-white text-slate-900 border-slate-200 hover:border-orange-400 shadow-sm'
               }`}
             >
               <div className="w-12 h-12 rounded-2xl bg-sky-600 text-white font-bold text-sm flex items-center justify-center shadow">
                 UPI
               </div>
               <span className="text-sm font-bold">App Payment</span>
-              <span className={`text-[11px] ${depMethod === 'UPI' ? 'text-blue-100' : 'text-slate-500'}`}>
+              <span className={`text-[11px] ${depMethod === 'UPI' ? 'text-orange-100' : 'text-slate-500'}`}>
                 PhonePe / GPay QR Scanners
               </span>
             </button>
@@ -849,14 +849,14 @@ export function WalletPage({
               className={`relative rounded-2xl p-5 flex flex-col items-center justify-center gap-2.5 border transition-all cursor-pointer ${
                 depMethod === 'CRYPTO'
                   ? 'royal-blue-gradient text-white border-blue-700 font-bold shadow-lg'
-                  : 'bg-white text-slate-900 border-slate-200 hover:border-blue-400 shadow-sm'
+                  : 'bg-white text-slate-900 border-slate-200 hover:border-orange-400 shadow-sm'
               }`}
             >
               <div className="w-12 h-12 rounded-2xl bg-teal-600 text-white font-mono font-bold text-lg flex items-center justify-center shadow">
                 ₮
               </div>
               <span className="text-sm font-bold">Crypto Payment</span>
-              <span className={`text-[11px] ${depMethod === 'CRYPTO' ? 'text-blue-100' : 'text-slate-500'}`}>
+              <span className={`text-[11px] ${depMethod === 'CRYPTO' ? 'text-orange-100' : 'text-slate-500'}`}>
                 USDT Scanner &amp; Copy Address
               </span>
             </button>
@@ -866,7 +866,7 @@ export function WalletPage({
           <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                <Banknote className="w-4 h-4 text-blue-700" />
+                <Banknote className="w-4 h-4 text-orange-700" />
                 <span>Deposit amount</span>
               </div>
               {depMethod === 'CRYPTO' && (
@@ -887,7 +887,7 @@ export function WalletPage({
                     className={`relative py-2.5 px-2 rounded-xl font-mono text-xs font-bold border cursor-pointer transition-colors tabular-nums ${
                       selected
                         ? 'royal-blue-gradient text-white border-blue-700 shadow'
-                        : 'bg-slate-50 border-slate-200 text-slate-800 hover:border-blue-400'
+                        : 'bg-slate-50 border-slate-200 text-slate-800 hover:border-orange-400'
                     }`}
                   >
                     ₹{amt >= 1000 ? `${amt / 1000}K` : amt}
@@ -897,7 +897,7 @@ export function WalletPage({
             </div>
 
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-blue-700">₹</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-orange-700">₹</span>
               <input
                 type="number"
                 min={100}
@@ -907,7 +907,7 @@ export function WalletPage({
                 value={depAmount}
                 onChange={(e) => setDepAmount(e.target.value)}
                 placeholder="100.00 - 50,000.00"
-                className="w-full pl-9 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm font-mono text-slate-900 focus:outline-none focus:border-blue-600"
+                className="w-full pl-9 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm font-mono text-slate-900 focus:outline-none focus:border-orange-600"
               />
             </div>
 
@@ -922,7 +922,7 @@ export function WalletPage({
 
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1.5 leading-relaxed">
               <div className="font-semibold text-slate-900 flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-blue-700" />
+                <BookOpen className="w-3.5 h-3.5 text-orange-700" />
                 <span>Deposit Rules &amp; Customer Support</span>
               </div>
               <p>
@@ -934,7 +934,7 @@ export function WalletPage({
                   href={supportUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-blue-700 font-bold underline"
+                  className="text-orange-700 font-bold underline"
                 >
                   {supportId}
                 </a>
@@ -1001,7 +1001,7 @@ export function WalletPage({
                         <td className="py-3 px-4 font-semibold text-slate-900">
                           {d.method} <span className="text-slate-500 font-normal">({d.channel})</span>
                         </td>
-                        <td className="py-3 px-4 font-mono text-blue-700 max-w-[160px] truncate">{d.referenceId}</td>
+                        <td className="py-3 px-4 font-mono text-orange-700 max-w-[160px] truncate">{d.referenceId}</td>
                         <td className="py-3 px-4 text-right font-mono font-bold text-slate-900 tabular-nums">
                           ₹{d.totalCredited.toLocaleString()}
                         </td>
@@ -1049,7 +1049,7 @@ export function WalletPage({
               href={supportUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-bold hover:bg-blue-100"
+              className="px-2.5 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-700 text-[10px] font-bold hover:bg-orange-100"
             >
               Customer Service
             </a>
@@ -1061,7 +1061,7 @@ export function WalletPage({
               <button
                 type="button"
                 onClick={() => void copyText('amount', numericDepAmount.toFixed(2))}
-                className="text-slate-500 hover:text-blue-700 cursor-pointer"
+                className="text-slate-500 hover:text-orange-700 cursor-pointer"
                 title="Copy amount"
               >
                 {copiedKey === 'amount' ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
@@ -1159,7 +1159,7 @@ export function WalletPage({
               <button
                 type="button"
                 onClick={() => void pasteUtrFromClipboard()}
-                className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-orange-700 hover:bg-orange-600 text-white text-xs font-bold cursor-pointer"
               >
                 <ClipboardPaste className="w-3.5 h-3.5" />
                 Paste
@@ -1219,7 +1219,7 @@ export function WalletPage({
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 text-center space-y-3">
             <div className="flex items-baseline justify-center gap-1.5">
               <span className="text-4xl font-mono font-bold text-slate-900 tabular-nums">{usdtAmount}</span>
-              <span className="text-xs font-semibold text-blue-700">(USDT)</span>
+              <span className="text-xs font-semibold text-orange-700">(USDT)</span>
             </div>
             <button
               type="button"
@@ -1232,7 +1232,7 @@ export function WalletPage({
 
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 text-center space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700">
-              <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
+              <span className="w-2.5 h-2.5 rounded-full bg-orange-600" />
               USDT Deposit Scanner
             </div>
 
@@ -1272,7 +1272,7 @@ export function WalletPage({
               value={depRefId}
               onChange={(e) => setDepRefId(e.target.value)}
               placeholder="Paste TRC20 Transaction Hash..."
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono text-slate-900 focus:outline-none focus:border-blue-600"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono text-slate-900 focus:outline-none focus:border-orange-600"
             />
             <button
               type="submit"
@@ -1292,12 +1292,12 @@ export function WalletPage({
         <div className="space-y-5">
           {/* 3 Method Tabs: BANK CARD / UPI / USDT (Bind each 1 time, permanently locked) */}
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-blue-800 bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-orange-800 bg-orange-50 border border-orange-200 rounded-xl px-3.5 py-2">
               <span className="inline-flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-blue-700 shrink-0" />
+                <Lock className="w-3.5 h-3.5 text-orange-700 shrink-0" />
                 Bind all 3 payout methods (1 time each, permanently locked forever). Choose any bound method below to withdraw.
               </span>
-              <span className="font-mono text-blue-700">
+              <span className="font-mono text-orange-700">
                 {Object.keys(boundByMethod).length}/3 bound
               </span>
             </div>
@@ -1321,7 +1321,7 @@ export function WalletPage({
                     className={`py-4 px-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer ${
                       active
                         ? 'royal-blue-gradient text-white border-blue-700 font-bold shadow'
-                        : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400 shadow-sm'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-orange-400 shadow-sm'
                     }`}
                   >
                     <CreditCard className="w-5 h-5" />
@@ -1329,7 +1329,7 @@ export function WalletPage({
                     <span
                       className={`text-[10px] font-semibold inline-flex items-center gap-1 ${
                         active
-                          ? 'text-blue-100'
+                          ? 'text-orange-100'
                           : isBound
                           ? 'text-emerald-600'
                           : 'text-slate-400'
@@ -1371,7 +1371,7 @@ export function WalletPage({
                       </div>
                       <div>
                         <span className="text-slate-500">A/C No:</span>{' '}
-                        <span className="text-blue-700 font-bold">{activeBeneficiary.accountOrAddress}</span>
+                        <span className="text-orange-700 font-bold">{activeBeneficiary.accountOrAddress}</span>
                       </div>
                       <div>
                         <span className="text-slate-500">IFSC:</span>{' '}
@@ -1379,7 +1379,7 @@ export function WalletPage({
                       </div>
                     </div>
                   ) : (
-                    <div className="text-xs font-mono font-bold text-blue-700">
+                    <div className="text-xs font-mono font-bold text-orange-700">
                       {activeBeneficiary.accountOrAddress}
                     </div>
                   )}
@@ -1394,7 +1394,7 @@ export function WalletPage({
                 <button
                   type="button"
                   onClick={() => setShowBenForm(true)}
-                  className="w-full py-6 rounded-xl border border-dashed border-blue-300 hover:border-blue-600 bg-blue-50/40 flex flex-col items-center justify-center gap-2 text-blue-700 cursor-pointer"
+                  className="w-full py-6 rounded-xl border border-dashed border-orange-300 hover:border-orange-600 bg-orange-50/40 flex flex-col items-center justify-center gap-2 text-orange-700 cursor-pointer"
                 >
                   <Plus className="w-6 h-6" />
                   <span className="text-xs font-bold">
@@ -1430,7 +1430,7 @@ export function WalletPage({
                       value={benBankName}
                       onChange={(e) => setBenBankName(e.target.value)}
                       placeholder="Bank Name"
-                      className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-blue-600"
+                      className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-orange-600"
                     />
                     <input
                       type="text"
@@ -1438,7 +1438,7 @@ export function WalletPage({
                       value={benHolderName}
                       onChange={(e) => setBenHolderName(e.target.value)}
                       placeholder="Account Holder Name"
-                      className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-blue-600"
+                      className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-orange-600"
                     />
                     <input
                       type="text"
@@ -1446,7 +1446,7 @@ export function WalletPage({
                       value={benIfsc}
                       onChange={(e) => setBenIfsc(e.target.value)}
                       placeholder="IFSC Code"
-                      className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono text-slate-900 uppercase focus:outline-none focus:border-blue-600"
+                      className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono text-slate-900 uppercase focus:outline-none focus:border-orange-600"
                     />
                   </div>
                 )}
@@ -1463,7 +1463,7 @@ export function WalletPage({
                       ? 'UPI ID (e.g. name@okaxis)'
                       : 'USDT Wallet Address (TRC20)'
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono text-slate-900 focus:outline-none focus:border-blue-600"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono text-slate-900 focus:outline-none focus:border-orange-600"
                 />
 
                 <button
@@ -1479,7 +1479,7 @@ export function WalletPage({
 
           <form onSubmit={handleWithdrawSubmit} className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-blue-700">₹</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-orange-700">₹</span>
               <input
                 type="number"
                 min={200}
@@ -1489,7 +1489,7 @@ export function WalletPage({
                 value={wdAmount}
                 onChange={(e) => setWdAmount(e.target.value)}
                 placeholder="Please enter the amount"
-                className="w-full pl-9 pr-4 py-3.5 rounded-full bg-slate-50 border border-slate-300 text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600"
+                className="w-full pl-9 pr-4 py-3.5 rounded-full bg-slate-50 border border-slate-300 text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:border-orange-600"
               />
             </div>
 
@@ -1501,7 +1501,7 @@ export function WalletPage({
               <button
                 type="button"
                 onClick={() => setWdAmount(String(user.balance))}
-                className="px-4 py-1 rounded border border-blue-600 text-blue-700 hover:bg-blue-50 text-xs font-semibold cursor-pointer"
+                className="px-4 py-1 rounded border border-orange-600 text-orange-700 hover:bg-orange-50 text-xs font-semibold cursor-pointer"
               >
                 All
               </button>
@@ -1509,7 +1509,7 @@ export function WalletPage({
 
             <div className="flex items-center justify-between text-xs">
               <span className="text-slate-600">Withdrawal amount received</span>
-              <span className="font-mono font-bold text-blue-700 tabular-nums">
+              <span className="font-mono font-bold text-orange-700 tabular-nums">
                 ₹{(Number(wdAmount) || 0).toFixed(2)}
               </span>
             </div>
@@ -1540,7 +1540,7 @@ export function WalletPage({
             </button>
 
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1.5 leading-relaxed">
-              <div>◆ Withdraw time: <span className="text-blue-700 font-mono font-bold">00:00–23:59</span> · Range: <span className="text-blue-700 font-mono font-bold">₹200.00–₹200,000.00</span></div>
+              <div>◆ Withdraw time: <span className="text-orange-700 font-mono font-bold">00:00–23:59</span> · Range: <span className="text-orange-700 font-mono font-bold">₹200.00–₹200,000.00</span></div>
               <div>◆ Bind Bank Card, UPI, or USDT once each — permanently locked forever. Choose any bound method above to withdraw.</div>
               <div>◆ Binding a Bank Account or UPI ID is also required before redeeming any gift code.</div>
               <div>◆ Withdrawals are usually credited within <strong className="text-slate-900">10–30 minutes</strong> (up to 24h max for bank delays).</div>
@@ -1550,7 +1550,7 @@ export function WalletPage({
                   href={supportUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-blue-700 font-bold underline"
+                  className="text-orange-700 font-bold underline"
                 >
                   {supportId}
                 </a>
@@ -1604,7 +1604,7 @@ export function WalletPage({
                           </td>
                           <td
                             className={`py-3 px-4 text-right font-mono font-bold tabular-nums whitespace-nowrap ${
-                              isRefund ? 'text-emerald-600' : 'text-blue-700'
+                              isRefund ? 'text-emerald-600' : 'text-orange-700'
                             }`}
                           >
                             {isRefund ? '+' : '-'}₹
@@ -1619,7 +1619,7 @@ export function WalletPage({
                                 tx.status === 'Approved' || tx.status === 'Completed'
                                   ? 'text-emerald-600'
                                   : tx.status === 'Processing'
-                                  ? 'text-blue-600'
+                                  ? 'text-orange-600'
                                   : tx.status === 'Pending'
                                   ? 'text-amber-600'
                                   : tx.status === 'Cancelled'
@@ -1656,7 +1656,7 @@ export function WalletPage({
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Search..."
-                  className="pl-8 pr-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600"
+                  className="pl-8 pr-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-orange-600"
                 />
               </div>
               <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 border border-slate-200 rounded-lg">
@@ -1721,7 +1721,7 @@ export function WalletPage({
                             tx.status === 'Completed' || tx.status === 'Approved'
                               ? 'text-emerald-600'
                               : tx.status === 'Processing'
-                              ? 'text-blue-600'
+                              ? 'text-orange-600'
                               : tx.status === 'Pending'
                               ? 'text-amber-600'
                               : tx.status === 'Cancelled'
@@ -1758,7 +1758,7 @@ export function WalletPage({
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
                 To verify your payout channel and unlock instant withdrawals, a minimum deposit of{' '}
-                <strong className="text-[#1D4ED8] font-mono">₹100.00</strong> is required first.
+                <strong className="text-[#EA580C] font-mono">₹100.00</strong> is required first.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-3 pt-1">

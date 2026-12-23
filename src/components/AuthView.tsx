@@ -285,9 +285,9 @@ export function AuthView({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col">
+    <div className="min-h-screen bg-[#FFF7ED] text-[#0F172A] flex flex-col">
       {/* Royal Blue Top Header */}
-      <div className="bg-gradient-to-r from-[#1E3A8A] via-[#1D4ED8] to-[#2563EB] py-5 px-4 sm:px-6 shadow-md">
+      <div className="bg-gradient-to-r from-[#9A3412] via-[#EA580C] to-[#F97316] py-5 px-4 sm:px-6 shadow-md">
         <div className="max-w-md mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             {mode !== 'login' ? (
@@ -295,7 +295,7 @@ export function AuthView({
                 type="button"
                 onClick={() => switchMode('login')}
                 aria-label="Back to Login"
-                className="p-1.5 rounded-lg text-blue-100 hover:text-white cursor-pointer"
+                className="p-1.5 rounded-lg text-orange-100 hover:text-white cursor-pointer"
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
@@ -310,7 +310,7 @@ export function AuthView({
               <div className="text-lg font-extrabold tracking-tight text-white">
                 {appearance.siteName}
               </div>
-              <div className="text-[11px] text-blue-100 font-medium">
+              <div className="text-[11px] text-orange-100 font-medium">
                 {mode === 'register'
                   ? t.registerHeadline
                   : mode === 'login'
@@ -331,7 +331,7 @@ export function AuthView({
         </div>
 
         <div className="max-w-md mx-auto mt-3">
-          <p className="text-xs text-blue-100">
+          <p className="text-xs text-orange-100">
             {mode === 'register'
               ? t.registerSub
               : mode === 'login'
@@ -350,7 +350,7 @@ export function AuthView({
             className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
               mode === 'login' || mode === 'reset'
                 ? 'royal-blue-gradient text-white shadow-xs'
-                : 'text-slate-500 hover:text-[#1D4ED8]'
+                : 'text-slate-500 hover:text-[#EA580C]'
             }`}
           >
             {t.loginTab}
@@ -361,7 +361,7 @@ export function AuthView({
             className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
               mode === 'register'
                 ? 'royal-blue-gradient text-white shadow-xs'
-                : 'text-slate-500 hover:text-[#1D4ED8]'
+                : 'text-slate-500 hover:text-[#EA580C]'
             }`}
           >
             {t.registerTab}
@@ -371,11 +371,11 @@ export function AuthView({
         {mode === 'register' && (
           <div className="space-y-2">
             {(referralCodeFromUrl || referrerUidFromUrl) && (
-              <div className="px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-[#1E40AF] text-xs font-semibold flex items-center justify-between gap-2">
+              <div className="px-4 py-2.5 rounded-xl bg-orange-50 border border-orange-200 text-[#C2410C] text-xs font-semibold flex items-center justify-between gap-2">
                 <span>
                   Invited by Referral {referralCodeFromUrl || `MG${referrerUidFromUrl}`}
                 </span>
-                <span className="font-mono text-[11px] bg-blue-100 px-2 py-0.5 rounded text-[#1D4ED8]">
+                <span className="font-mono text-[11px] bg-orange-100 px-2 py-0.5 rounded text-[#EA580C]">
                   Invite Linked
                 </span>
               </div>
@@ -406,14 +406,14 @@ export function AuthView({
             <form noValidate onSubmit={handlePhoneRegister} className="space-y-4">
               <div>
                 <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 mb-1.5">
-                  <Phone className="w-4 h-4 text-[#1D4ED8]" />
+                  <Phone className="w-4 h-4 text-[#EA580C]" />
                   <span>{t.phoneLabel}</span>
                 </label>
                 <div className="flex gap-2">
                   <select
                     value={countryCode}
                     onChange={(e) => setCountryCode(e.target.value)}
-                    className="w-28 px-2.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900 focus:outline-none focus:border-[#2563EB]"
+                    className="w-28 px-2.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900 focus:outline-none focus:border-[#F97316]"
                   >
                     {COUNTRY_CODES.map((c) => (
                       <option key={c.code} value={c.code}>
@@ -426,14 +426,14 @@ export function AuthView({
                     value={mobile}
                     onChange={(e) => setMobile(e.target.value)}
                     placeholder={t.phonePlaceholder}
-                    className="flex-1 px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#2563EB]"
+                    className="flex-1 px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#F97316]"
                   />
                 </div>
               </div>
 
               <div>
                 <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 mb-1.5">
-                  <Lock className="w-4 h-4 text-[#1D4ED8]" />
+                  <Lock className="w-4 h-4 text-[#EA580C]" />
                   <span>{t.setPasswordLabel}</span>
                 </label>
                 <div className="relative">
@@ -442,7 +442,7 @@ export function AuthView({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={t.setPasswordPlaceholder}
-                    className="w-full pl-3.5 pr-10 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#2563EB]"
+                    className="w-full pl-3.5 pr-10 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#F97316]"
                   />
                   <button
                     type="button"
@@ -457,7 +457,7 @@ export function AuthView({
 
               <div>
                 <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 mb-1.5">
-                  <Lock className="w-4 h-4 text-[#1D4ED8]" />
+                  <Lock className="w-4 h-4 text-[#EA580C]" />
                   <span>{t.confirmPasswordLabel}</span>
                 </label>
                 <div className="relative">
@@ -466,7 +466,7 @@ export function AuthView({
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder={t.confirmPasswordPlaceholder}
-                    className="w-full pl-3.5 pr-10 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#2563EB]"
+                    className="w-full pl-3.5 pr-10 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#F97316]"
                   />
                   <button
                     type="button"
@@ -481,7 +481,7 @@ export function AuthView({
 
               <div>
                 <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 mb-1.5">
-                  <ShoppingBag className="w-4 h-4 text-[#1D4ED8]" />
+                  <ShoppingBag className="w-4 h-4 text-[#EA580C]" />
                   <span>{t.inviteCodeLabel}</span>
                 </label>
                 <input
@@ -489,7 +489,7 @@ export function AuthView({
                   value={refCode}
                   onChange={(e) => setRefCode(e.target.value)}
                   placeholder={t.inviteCodePlaceholder}
-                  className="w-full px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#2563EB]"
+                  className="w-full px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#F97316]"
                 />
               </div>
 
@@ -501,7 +501,7 @@ export function AuthView({
                   onClick={() => setAgreedPrivacy((v) => !v)}
                   className={`w-5 h-5 rounded flex items-center justify-center border transition-colors ${
                     agreedPrivacy
-                      ? 'bg-[#1D4ED8] border-[#1D4ED8] text-white'
+                      ? 'bg-[#EA580C] border-[#EA580C] text-white'
                       : 'bg-white border-slate-300 text-transparent'
                   }`}
                 >
@@ -509,7 +509,7 @@ export function AuthView({
                 </button>
                 <span>
                   {t.agreePrefix}{' '}
-                  <span className="text-[#1D4ED8] font-semibold">{t.privacyLink}</span>
+                  <span className="text-[#EA580C] font-semibold">{t.privacyLink}</span>
                 </span>
               </label>
 
@@ -528,14 +528,14 @@ export function AuthView({
             <form noValidate onSubmit={handlePhoneLogin} className="space-y-4">
               <div>
                 <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 mb-1.5">
-                  <Phone className="w-4 h-4 text-[#1D4ED8]" />
+                  <Phone className="w-4 h-4 text-[#EA580C]" />
                   <span>{t.phoneLabel}</span>
                 </label>
                 <div className="flex gap-2">
                   <select
                     value={countryCode}
                     onChange={(e) => setCountryCode(e.target.value)}
-                    className="w-28 px-2.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900 focus:outline-none focus:border-[#2563EB]"
+                    className="w-28 px-2.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900 focus:outline-none focus:border-[#F97316]"
                   >
                     {COUNTRY_CODES.map((c) => (
                       <option key={c.code} value={c.code}>
@@ -548,14 +548,14 @@ export function AuthView({
                     value={mobile}
                     onChange={(e) => setMobile(e.target.value)}
                     placeholder={t.phonePlaceholder}
-                    className="flex-1 px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#2563EB]"
+                    className="flex-1 px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#F97316]"
                   />
                 </div>
               </div>
 
               <div>
                 <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 mb-1.5">
-                  <Lock className="w-4 h-4 text-[#1D4ED8]" />
+                  <Lock className="w-4 h-4 text-[#EA580C]" />
                   <span>{t.passwordLabel}</span>
                 </label>
                 <div className="relative">
@@ -564,7 +564,7 @@ export function AuthView({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={t.passwordPlaceholder}
-                    className="w-full pl-3.5 pr-10 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#2563EB]"
+                    className="w-full pl-3.5 pr-10 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#F97316]"
                   />
                   <button
                     type="button"
@@ -585,7 +585,7 @@ export function AuthView({
                   onClick={() => setRememberMe((v) => !v)}
                   className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${
                     rememberMe
-                      ? 'bg-[#1D4ED8] border-[#1D4ED8] text-white'
+                      ? 'bg-[#EA580C] border-[#EA580C] text-white'
                       : 'bg-white border-slate-300 text-transparent'
                   }`}
                 >
@@ -606,7 +606,7 @@ export function AuthView({
               <button
                 type="button"
                 onClick={() => switchMode('register')}
-                className="w-full py-3 rounded-full border border-blue-300 text-[#1D4ED8] hover:bg-blue-50 text-sm font-bold cursor-pointer"
+                className="w-full py-3 rounded-full border border-orange-300 text-[#EA580C] hover:bg-orange-50 text-sm font-bold cursor-pointer"
               >
                 {t.registerTab}
               </button>
@@ -615,9 +615,9 @@ export function AuthView({
                 <button
                   type="button"
                   onClick={() => switchMode('reset')}
-                  className="flex flex-col items-center gap-1.5 text-xs text-slate-600 hover:text-[#1D4ED8] cursor-pointer"
+                  className="flex flex-col items-center gap-1.5 text-xs text-slate-600 hover:text-[#EA580C] cursor-pointer"
                 >
-                  <span className="w-10 h-10 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center text-[#1D4ED8]">
+                  <span className="w-10 h-10 rounded-full bg-orange-50 border border-orange-200 flex items-center justify-center text-[#EA580C]">
                     <Lock className="w-4 h-4" />
                   </span>
                   <span>{t.forgotPasswordLink}</span>
@@ -627,9 +627,9 @@ export function AuthView({
                   href={supportChannelUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex flex-col items-center gap-1.5 text-xs text-slate-600 hover:text-[#1D4ED8]"
+                  className="flex flex-col items-center gap-1.5 text-xs text-slate-600 hover:text-[#EA580C]"
                 >
-                  <span className="w-10 h-10 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center text-[#1D4ED8]">
+                  <span className="w-10 h-10 rounded-full bg-orange-50 border border-orange-200 flex items-center justify-center text-[#EA580C]">
                     <Headphones className="w-4 h-4" />
                   </span>
                   <span>{t.customerService}</span>
@@ -642,14 +642,14 @@ export function AuthView({
             <form noValidate onSubmit={handlePhoneResetPassword} className="space-y-4">
               <div>
                 <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 mb-1.5">
-                  <Phone className="w-4 h-4 text-[#1D4ED8]" />
+                  <Phone className="w-4 h-4 text-[#EA580C]" />
                   <span>{t.phoneLabel}</span>
                 </label>
                 <div className="flex gap-2">
                   <select
                     value={countryCode}
                     onChange={(e) => setCountryCode(e.target.value)}
-                    className="w-28 px-2.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900 focus:outline-none focus:border-[#2563EB]"
+                    className="w-28 px-2.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900 focus:outline-none focus:border-[#F97316]"
                   >
                     {COUNTRY_CODES.map((c) => (
                       <option key={c.code} value={c.code}>
@@ -662,14 +662,14 @@ export function AuthView({
                     value={mobile}
                     onChange={(e) => setMobile(e.target.value)}
                     placeholder={t.phonePlaceholder}
-                    className="flex-1 px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#2563EB]"
+                    className="flex-1 px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#F97316]"
                   />
                 </div>
               </div>
 
               <div>
                 <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 mb-1.5">
-                  <ShieldCheck className="w-4 h-4 text-[#1D4ED8]" />
+                  <ShieldCheck className="w-4 h-4 text-[#EA580C]" />
                   <span>{language === 'hi' ? 'OTP सत्यापन कोड' : 'OTP Verification Code'}</span>
                 </label>
                 <div className="flex gap-2">
@@ -680,13 +680,13 @@ export function AuthView({
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/[^\d]/g, '').slice(0, 6))}
                     placeholder={language === 'hi' ? '6-अंकों का OTP दर्ज करें' : 'Enter 6-digit OTP'}
-                    className="flex-1 px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#2563EB]"
+                    className="flex-1 px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#F97316]"
                   />
                   <button
                     type="button"
                     disabled={otpSending || otpCooldown > 0}
                     onClick={() => void handleSendResetOtp()}
-                    className="px-4 py-3 rounded-xl bg-blue-50 border border-blue-200 text-xs font-bold text-[#1D4ED8] hover:bg-blue-100 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                    className="px-4 py-3 rounded-xl bg-orange-50 border border-orange-200 text-xs font-bold text-[#EA580C] hover:bg-orange-100 disabled:opacity-50 whitespace-nowrap cursor-pointer"
                   >
                     {otpSending
                       ? language === 'hi'
@@ -703,7 +703,7 @@ export function AuthView({
 
               <div>
                 <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 mb-1.5">
-                  <KeyRound className="w-4 h-4 text-[#1D4ED8]" />
+                  <KeyRound className="w-4 h-4 text-[#EA580C]" />
                   <span>{t.newPasswordLabel}</span>
                 </label>
                 <div className="relative">
@@ -712,7 +712,7 @@ export function AuthView({
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder={t.newPasswordPlaceholder}
-                    className="w-full pl-3.5 pr-10 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#2563EB]"
+                    className="w-full pl-3.5 pr-10 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#F97316]"
                   />
                   <button
                     type="button"

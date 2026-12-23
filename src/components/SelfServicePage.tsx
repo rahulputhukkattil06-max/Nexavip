@@ -146,12 +146,12 @@ export function SelfServicePage({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-[#1D4ED8] cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-[#EA580C] cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Self Service Center
         </button>
-        <span className="text-xs font-mono font-semibold text-[#1D4ED8]">UID {user.uidNumber}</span>
+        <span className="text-xs font-mono font-semibold text-[#EA580C]">UID {user.uidNumber}</span>
       </div>
 
       {/* Welcome Banner */}
@@ -163,7 +163,7 @@ export function SelfServicePage({
           className="w-14 h-14 rounded-2xl object-cover border-2 border-white shrink-0 bg-white"
         />
         <div>
-          <div className="text-xs font-bold tracking-wider text-blue-100 uppercase">
+          <div className="text-xs font-bold tracking-wider text-orange-100 uppercase">
             Settings &amp; Support Services
           </div>
           <div className="text-base font-extrabold text-white mt-0.5">
@@ -173,15 +173,15 @@ export function SelfServicePage({
       </div>
 
       {/* Direct @maharajgamessupport Telegram Support Box */}
-      <div className="bg-white border border-blue-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+      <div className="bg-white border border-orange-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
         <div className="space-y-0.5">
-          <div className="text-xs font-bold text-[#1D4ED8]">Telegram Online Customer Support</div>
+          <div className="text-xs font-bold text-[#EA580C]">Telegram Online Customer Support</div>
           <div className="text-sm font-mono font-bold text-slate-900 flex items-center gap-2">
             <span>{supportId}</span>
             <button
               type="button"
               onClick={() => void copySupportId()}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[11px] text-slate-700 hover:text-[#1D4ED8] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[11px] text-slate-700 hover:text-[#EA580C] cursor-pointer"
             >
               {copiedSupport ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
               {copiedSupport ? 'Copied' : 'Copy ID'}
@@ -238,7 +238,7 @@ export function SelfServicePage({
                   className="w-full px-5 py-4 flex items-center justify-between hover:bg-slate-50 transition-colors cursor-pointer text-left"
                 >
                   <span className="inline-flex items-center gap-3 text-sm font-medium text-slate-800">
-                    <span className="w-8 h-8 rounded-full bg-blue-50 text-[#1D4ED8] flex items-center justify-center shrink-0">
+                    <span className="w-8 h-8 rounded-full bg-orange-50 text-[#EA580C] flex items-center justify-center shrink-0">
                       <Icon className="w-4 h-4" />
                     </span>
                     {item.label}
@@ -251,7 +251,7 @@ export function SelfServicePage({
                     {item.key === 'dep' && (
                       <p>
                         Deposits usually credit within <strong>1–5 minutes</strong> once approved. Need help? Contact Telegram{' '}
-                        <a href={supportUrl} target="_blank" rel="noopener noreferrer" className="text-[#1D4ED8] font-bold underline">
+                        <a href={supportUrl} target="_blank" rel="noopener noreferrer" className="text-[#EA580C] font-bold underline">
                           {supportId}
                         </a>.
                       </p>
@@ -259,7 +259,7 @@ export function SelfServicePage({
                     {item.key === 'wd' && (
                       <p>
                         Minimum ₹100 approved deposit is required to unlock withdrawals. Approved withdrawals usually credit within <strong>10–30 minutes</strong> (up to <strong>24 hours maximum</strong> if a bank issue occurs). Any issue? Contact Telegram{' '}
-                        <a href={supportUrl} target="_blank" rel="noopener noreferrer" className="text-[#1D4ED8] font-bold underline">
+                        <a href={supportUrl} target="_blank" rel="noopener noreferrer" className="text-[#EA580C] font-bold underline">
                           {supportId}
                         </a>.
                       </p>
@@ -278,7 +278,7 @@ export function SelfServicePage({
                                 className="bg-white p-2.5 rounded-lg border border-slate-200 space-y-0.5"
                               >
                                 <div className="flex items-center justify-between">
-                                  <span className="font-bold text-[#1D4ED8]">{method}</span>
+                                  <span className="font-bold text-[#EA580C]">{method}</span>
                                   <span
                                     className={
                                       ben
@@ -350,7 +350,7 @@ export function SelfServicePage({
                             type="button"
                             disabled={pwdUpdating}
                             onClick={() => void handlePasswordChange()}
-                            className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-semibold cursor-pointer disabled:opacity-50"
+                            className="px-4 py-2 rounded-lg bg-orange-700 hover:bg-orange-800 text-white font-semibold cursor-pointer disabled:opacity-50"
                           >
                             {pwdUpdating ? 'Updating...' : 'Verify & Update'}
                           </button>
@@ -367,7 +367,7 @@ export function SelfServicePage({
                           href={supportUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-semibold"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-700 hover:bg-orange-800 text-white font-semibold"
                         >
                           Contact {supportId} on Telegram
                           <ExternalLink className="w-3.5 h-3.5" />

@@ -38,7 +38,7 @@ export function LoginNotificationModal({
       aria-modal="true"
       aria-labelledby="maharaj-login-notice-title"
     >
-      <div className="w-full max-w-[360px] rounded-2xl overflow-hidden bg-white border border-blue-200 shadow-2xl">
+      <div className="w-full max-w-[360px] rounded-2xl overflow-hidden bg-white border border-orange-200 shadow-2xl">
         <div
           className="px-4 py-3 text-center font-bold text-base text-white tracking-tight royal-blue-gradient"
           id="maharaj-login-notice-title"
@@ -57,7 +57,7 @@ export function LoginNotificationModal({
                   href={officialChannelUrl || 'https://t.me/maharajoffical'}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block px-2.5 py-1 bg-[#1D4ED8] text-white font-extrabold rounded text-[11px]"
+                  className="inline-block px-2.5 py-1 bg-[#EA580C] text-white font-extrabold rounded text-[11px]"
                 >
                   CHANNEL ({officialChannelId})
                 </a>
@@ -65,17 +65,17 @@ export function LoginNotificationModal({
                   href={supportChannelUrl || 'https://t.me/maharajgamessupport'}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block px-2.5 py-1 bg-blue-50 border border-blue-200 text-[#1D4ED8] font-extrabold rounded text-[11px]"
+                  className="inline-block px-2.5 py-1 bg-orange-50 border border-orange-200 text-[#EA580C] font-extrabold rounded text-[11px]"
                 >
                   SUPPORT ({supportId})
                 </a>
               </div>
-              <p className="text-[#1D4ED8] underline underline-offset-2 uppercase tracking-wide">
+              <p className="text-[#EA580C] underline underline-offset-2 uppercase tracking-wide">
                 STAY ACTIVE. UNLOCK YOUR WELCOME &amp; RECHARGE REWARDS!
               </p>
             </div>
 
-            <div className="rounded-xl overflow-hidden border border-blue-100 bg-slate-50 shadow-sm">
+            <div className="rounded-xl overflow-hidden border border-orange-100 bg-slate-50 shadow-sm">
               <img
                 src="/src/assets/images/maharaj_welcome_banner_1797422718678.jpg"
                 alt="Welcome to Maharaj Games — Welcome Bonus Up to ₹1,000"
@@ -83,7 +83,7 @@ export function LoginNotificationModal({
                 className="w-full h-40 object-cover"
               />
 
-              <div className="grid grid-cols-2 gap-1.5 p-2.5 bg-blue-50/70 text-left">
+              <div className="grid grid-cols-2 gap-1.5 p-2.5 bg-orange-50/70 text-left">
                 {[
                   { icon: Gift, label: 'Daily Check-In Rewards' },
                   { icon: Coins, label: 'Cash Prizes & Game Rebates' },
@@ -96,9 +96,9 @@ export function LoginNotificationModal({
                   return (
                     <div
                       key={idx}
-                      className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-white border border-blue-100 text-[10px] font-bold text-slate-800"
+                      className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-white border border-orange-100 text-[10px] font-bold text-slate-800"
                     >
-                      <Icon className="w-3.5 h-3.5 text-[#1D4ED8] shrink-0" />
+                      <Icon className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
                       <span className="leading-tight">{item.label}</span>
                     </div>
                   );
@@ -120,7 +120,7 @@ export function LoginNotificationModal({
               <p className="underline underline-offset-2">
                 For your security, please make sure you are accessing Maharaj Games through our official domain only.
               </p>
-              <p className="font-extrabold text-[#1D4ED8]">
+              <p className="font-extrabold text-[#EA580C]">
                 ▲ Verify True MAHARAJ GAMES Site
               </p>
               <p className="underline underline-offset-2 text-red-600">
@@ -128,7 +128,7 @@ export function LoginNotificationModal({
               </p>
             </div>
 
-            <div className="rounded-xl overflow-hidden border border-blue-100 bg-slate-50 shadow-sm">
+            <div className="rounded-xl overflow-hidden border border-orange-100 bg-slate-50 shadow-sm">
               <img
                 src="/src/assets/images/maharaj_invite_banner_1797422718629.jpg"
                 alt="Maharaj Games Invite Wheel — Win Up to ₹200 Reward"

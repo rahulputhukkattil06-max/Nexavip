@@ -119,7 +119,7 @@ export function AccountPage({
               {copiedUid ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
 
-            <div className="text-[11px] font-medium text-blue-100 tabular-nums">
+            <div className="text-[11px] font-medium text-orange-100 tabular-nums">
               {t.lastLogin}: {lastLoginStr}
             </div>
           </div>
@@ -137,7 +137,7 @@ export function AccountPage({
                 <button
                   type="button"
                   onClick={() => void onRefresh()}
-                  className="text-[#1D4ED8] hover:text-blue-800 cursor-pointer"
+                  className="text-[#EA580C] hover:text-orange-800 cursor-pointer"
                   title="Refresh balance"
                 >
                   <RefreshCw className="w-4 h-4" />
@@ -171,7 +171,7 @@ export function AccountPage({
               onClick={() => onNavigateWallet('withdraw')}
               className="flex flex-col items-center gap-1.5 py-2 rounded-xl hover:bg-slate-50 cursor-pointer"
             >
-              <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1D4ED8] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-orange-50 text-[#EA580C] flex items-center justify-center">
                 <ArrowUpFromLine className="w-5 h-5" />
               </div>
               <span className="text-xs font-semibold text-slate-800">{t.withdraw}</span>
@@ -196,9 +196,9 @@ export function AccountPage({
         <button
           type="button"
           onClick={() => setActiveDrawer(activeDrawer === 'games' ? null : 'games')}
-          className="bg-white border border-slate-200 hover:border-[#2563EB] rounded-2xl p-4 flex items-center gap-3 text-left cursor-pointer shadow-sm"
+          className="bg-white border border-orange-100 hover:border-[#F97316] rounded-2xl p-4 flex items-center gap-3 text-left cursor-pointer shadow-sm"
         >
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1D4ED8] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-orange-50 text-[#EA580C] flex items-center justify-center shrink-0">
             <FileText className="w-5 h-5" />
           </div>
           <div>
@@ -212,7 +212,7 @@ export function AccountPage({
         <button
           type="button"
           onClick={() => onNavigateWallet('ledger')}
-          className="bg-white border border-slate-200 hover:border-[#2563EB] rounded-2xl p-4 flex items-center gap-3 text-left cursor-pointer shadow-sm"
+          className="bg-white border border-orange-100 hover:border-[#F97316] rounded-2xl p-4 flex items-center gap-3 text-left cursor-pointer shadow-sm"
         >
           <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
             <Wallet className="w-5 h-5" />
@@ -228,9 +228,9 @@ export function AccountPage({
         <button
           type="button"
           onClick={() => onNavigateWallet('deposit')}
-          className="bg-white border border-slate-200 hover:border-[#2563EB] rounded-2xl p-4 flex items-center gap-3 text-left cursor-pointer shadow-sm"
+          className="bg-white border border-orange-100 hover:border-[#F97316] rounded-2xl p-4 flex items-center gap-3 text-left cursor-pointer shadow-sm"
         >
-          <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-orange-50 text-[#EA580C] flex items-center justify-center shrink-0">
             <ArrowDownToLine className="w-5 h-5" />
           </div>
           <div>
@@ -244,7 +244,7 @@ export function AccountPage({
         <button
           type="button"
           onClick={() => onNavigateWallet('withdraw')}
-          className="bg-white border border-slate-200 hover:border-[#2563EB] rounded-2xl p-4 flex items-center gap-3 text-left cursor-pointer shadow-sm"
+          className="bg-white border border-orange-100 hover:border-[#F97316] rounded-2xl p-4 flex items-center gap-3 text-left cursor-pointer shadow-sm"
         >
           <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
             <ArrowUpFromLine className="w-5 h-5" />
@@ -263,7 +263,7 @@ export function AccountPage({
         <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5 shadow-sm">
           <div className="flex items-center justify-between text-xs font-bold text-slate-900">
             <span>{t.gameHistory}</span>
-            <button type="button" onClick={() => setActiveDrawer(null)} className="text-[#1D4ED8] cursor-pointer">
+            <button type="button" onClick={() => setActiveDrawer(null)} className="text-[#EA580C] cursor-pointer">
               Close
             </button>
           </div>
@@ -308,7 +308,7 @@ export function AccountPage({
           </div>
           <div>
             <div className="text-[11px] text-slate-500">VIP EXP</div>
-            <div className="text-base font-mono font-bold text-[#1D4ED8] tabular-nums mt-0.5">
+            <div className="text-base font-mono font-bold text-[#EA580C] tabular-nums mt-0.5">
               {user.vipExp || 0}
             </div>
           </div>
@@ -323,7 +323,7 @@ export function AccountPage({
           className="w-full px-5 py-3.5 flex items-center justify-between text-sm text-slate-900 hover:bg-slate-50 cursor-pointer"
         >
           <span className="inline-flex items-center gap-3 font-medium">
-            <Bell className="w-4 h-4 text-[#1D4ED8]" />
+            <Bell className="w-4 h-4 text-[#EA580C]" />
             {t.notification}
           </span>
           <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -335,7 +335,7 @@ export function AccountPage({
           className="w-full px-5 py-3.5 flex items-center justify-between text-sm text-slate-900 hover:bg-slate-50 cursor-pointer"
         >
           <span className="inline-flex items-center gap-3 font-medium">
-            <Gift className="w-4 h-4 text-[#1D4ED8]" />
+            <Gift className="w-4 h-4 text-[#EA580C]" />
             {t.gifts}
           </span>
           <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -347,7 +347,7 @@ export function AccountPage({
           className="w-full px-5 py-3.5 flex items-center justify-between text-sm text-slate-900 hover:bg-slate-50 cursor-pointer"
         >
           <span className="inline-flex items-center gap-3 font-medium">
-            <BarChart3 className="w-4 h-4 text-[#1D4ED8]" />
+            <BarChart3 className="w-4 h-4 text-[#EA580C]" />
             {t.gameStats}
           </span>
           <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -359,10 +359,10 @@ export function AccountPage({
           className="w-full px-5 py-3.5 flex items-center justify-between text-sm text-slate-900 hover:bg-slate-50 cursor-pointer"
         >
           <span className="inline-flex items-center gap-3 font-medium">
-            <Globe className="w-4 h-4 text-[#1D4ED8]" />
+            <Globe className="w-4 h-4 text-[#EA580C]" />
             {t.language}
           </span>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EA580C]">
             <span>{language === 'en' ? 'English' : 'हिन्दी'}</span>
             <ChevronRight className="w-4 h-4 text-slate-400" />
           </span>
@@ -380,9 +380,9 @@ export function AccountPage({
                 key={item.label}
                 type="button"
                 onClick={() => onNavigatePage(item.page)}
-                className="flex flex-col items-center gap-1.5 py-2 rounded-xl hover:bg-blue-50 cursor-pointer"
+                className="flex flex-col items-center gap-1.5 py-2 rounded-xl hover:bg-orange-50 cursor-pointer"
               >
-                <Icon className="w-6 h-6 text-[#1D4ED8]" />
+                <Icon className="w-6 h-6 text-[#EA580C]" />
                 <span className="text-[11px] font-medium text-slate-700">{item.label}</span>
               </button>
             );

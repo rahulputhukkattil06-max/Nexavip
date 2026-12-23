@@ -111,12 +111,12 @@ export function GiftsPage({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-[#1D4ED8] cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-[#EA580C] cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           {t.title}
         </button>
-        <span className="text-xs font-mono font-semibold text-[#1D4ED8]">UID {user.uidNumber}</span>
+        <span className="text-xs font-mono font-semibold text-[#EA580C]">UID {user.uidNumber}</span>
       </div>
 
       {/* Royal Blue Hero */}
@@ -124,7 +124,7 @@ export function GiftsPage({
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-2xl font-extrabold">{t.hi}</h1>
-            <p className="text-sm font-semibold text-blue-100">{t.subtitle}</p>
+            <p className="text-sm font-semibold text-orange-100">{t.subtitle}</p>
           </div>
           <div className="w-16 h-16 rounded-2xl bg-white/15 border border-white/25 text-amber-300 flex items-center justify-center shadow-lg shrink-0">
             <Gift className="w-9 h-9" />
@@ -170,7 +170,7 @@ export function GiftsPage({
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
           placeholder={t.placeholder}
-          className="w-full px-4 py-3.5 rounded-full bg-slate-50 border border-slate-300 text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1D4ED8]"
+          className="w-full px-4 py-3.5 rounded-full bg-slate-50 border border-slate-300 text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#EA580C]"
         />
 
         {feedback && (
@@ -206,7 +206,7 @@ export function GiftsPage({
       {/* History Card */}
       <div className="bg-white border border-slate-200 rounded-3xl p-5 space-y-4 shadow-sm">
         <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-          <ScrollText className="w-4 h-4 text-[#1D4ED8]" />
+          <ScrollText className="w-4 h-4 text-[#EA580C]" />
           <span>{t.historyTitle}</span>
         </div>
 
@@ -239,7 +239,7 @@ export function GiftsPage({
       {/* Redemption Notes */}
       <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2 text-xs text-slate-600 shadow-sm">
         <div className="font-bold text-slate-900 flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-[#1D4ED8]" />
+          <Sparkles className="w-3.5 h-3.5 text-[#EA580C]" />
           <span>{t.notesTitle}</span>
         </div>
         <ul className="space-y-1.5 list-disc pl-4 leading-relaxed">
@@ -287,7 +287,7 @@ export function NotificationPage({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-[#1D4ED8] cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-[#EA580C] cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           {t.pageTitle}
@@ -296,7 +296,7 @@ export function NotificationPage({
         <button
           type="button"
           onClick={onToggleLanguage}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-[#1D4ED8] hover:border-[#1D4ED8] cursor-pointer shadow-sm"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-[#EA580C] hover:border-[#EA580C] cursor-pointer shadow-sm"
         >
           <Globe className="w-3.5 h-3.5" />
           <span>{language === 'en' ? 'EN / हिन्दी' : 'हिन्दी / EN'}</span>
@@ -329,10 +329,10 @@ export function NotificationPage({
 
       {activeTab === 'information' && (
         <div className="space-y-4">
-          <div className="bg-white border border-blue-200 rounded-2xl p-5 space-y-3 shadow-sm">
+          <div className="bg-white border border-orange-200 rounded-2xl p-5 space-y-3 shadow-sm">
             <div className="flex items-center justify-between">
               <div className="text-base font-extrabold text-slate-900">{t.welcomeBannerTitle}</div>
-              <span className="text-[11px] font-mono font-bold text-[#1D4ED8]">Maharaj Games</span>
+              <span className="text-[11px] font-mono font-bold text-[#EA580C]">Maharaj Games</span>
             </div>
             <div className="space-y-2.5 text-xs text-slate-700 leading-relaxed">
               {t.welcomeBannerBody.map((p, idx) => (
@@ -410,7 +410,7 @@ export function BeginnersGuidePage({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-[#1D4ED8] cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-[#EA580C] cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           {t.pageTitle}
@@ -419,7 +419,7 @@ export function BeginnersGuidePage({
         <button
           type="button"
           onClick={onToggleLanguage}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-[#1D4ED8] hover:border-[#1D4ED8] cursor-pointer shadow-sm"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-[#EA580C] hover:border-[#EA580C] cursor-pointer shadow-sm"
         >
           <Globe className="w-3.5 h-3.5" />
           <span>{language === 'en' ? 'EN / हिन्दी' : 'हिन्दी / EN'}</span>
@@ -432,7 +432,7 @@ export function BeginnersGuidePage({
         </div>
         <div>
           <h1 className="text-lg font-extrabold">{t.pageTitle}</h1>
-          <p className="text-xs font-medium text-blue-100">{t.intro}</p>
+          <p className="text-xs font-medium text-orange-100">{t.intro}</p>
         </div>
       </div>
 
@@ -442,7 +442,7 @@ export function BeginnersGuidePage({
             key={step.step}
             className="bg-white border border-slate-200 rounded-2xl p-5 space-y-2.5 shadow-sm"
           >
-            <h2 className="text-sm sm:text-base font-bold text-[#1D4ED8]">{step.title}</h2>
+            <h2 className="text-sm sm:text-base font-bold text-[#EA580C]">{step.title}</h2>
             <ul className="space-y-1.5 text-xs text-slate-700 leading-relaxed list-disc pl-4">
               {step.body.map((line, idx) => (
                 <li key={idx}>{line}</li>
@@ -474,7 +474,7 @@ export function AboutUsPage({ language, onToggleLanguage, onBack }: AboutUsPageP
         <button
           type="button"
           onClick={() => (subDoc === 'list' ? onBack() : setSubDoc('list'))}
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-[#1D4ED8] cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-[#EA580C] cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           {subDoc === 'list'
@@ -487,7 +487,7 @@ export function AboutUsPage({ language, onToggleLanguage, onBack }: AboutUsPageP
         <button
           type="button"
           onClick={onToggleLanguage}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-[#1D4ED8] hover:border-[#1D4ED8] cursor-pointer shadow-sm"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-[#EA580C] hover:border-[#EA580C] cursor-pointer shadow-sm"
         >
           <Globe className="w-3.5 h-3.5" />
           <span>{language === 'en' ? 'EN / हिन्दी' : 'हिन्दी / EN'}</span>
@@ -497,9 +497,9 @@ export function AboutUsPage({ language, onToggleLanguage, onBack }: AboutUsPageP
       {subDoc === 'list' && (
         <div className="space-y-4">
           {/* Top Hero Graphic */}
-          <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-white via-blue-50 to-blue-100 text-slate-900 p-6 flex items-center justify-between border border-blue-200 shadow-sm">
+          <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-white via-blue-50 to-blue-100 text-slate-900 p-6 flex items-center justify-between border border-orange-200 shadow-sm">
             <div className="space-y-1">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">Maharaj Games</div>
+              <div className="text-xs font-bold uppercase tracking-wider text-[#EA580C]">Maharaj Games</div>
               <div className="text-xl font-black text-slate-900">{t.pageTitle}</div>
               <div className="text-xs text-slate-600">
                 {language === 'hi'
@@ -522,7 +522,7 @@ export function AboutUsPage({ language, onToggleLanguage, onBack }: AboutUsPageP
               className="w-full px-5 py-4 flex items-center justify-between text-sm text-slate-900 hover:bg-slate-50 cursor-pointer"
             >
               <span className="inline-flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-blue-50 text-[#1D4ED8] flex items-center justify-center">
+                <span className="w-8 h-8 rounded-lg bg-orange-50 text-[#EA580C] flex items-center justify-center">
                   <FileText className="w-4 h-4" />
                 </span>
                 <span className="font-medium">{t.confidentialityTitle}</span>
@@ -536,7 +536,7 @@ export function AboutUsPage({ language, onToggleLanguage, onBack }: AboutUsPageP
               className="w-full px-5 py-4 flex items-center justify-between text-sm text-slate-900 hover:bg-slate-50 cursor-pointer"
             >
               <span className="inline-flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-blue-50 text-[#1D4ED8] flex items-center justify-center">
+                <span className="w-8 h-8 rounded-lg bg-orange-50 text-[#EA580C] flex items-center justify-center">
                   <ShieldAlert className="w-4 h-4" />
                 </span>
                 <span className="font-medium">{t.riskTitle}</span>
@@ -552,7 +552,7 @@ export function AboutUsPage({ language, onToggleLanguage, onBack }: AboutUsPageP
           {(subDoc === 'confidentiality' ? t.confidentialitySections : t.riskSections).map(
             (sec, idx) => (
               <div key={idx} className="space-y-2">
-                <h2 className="text-sm font-bold text-[#1D4ED8]">{sec.heading}</h2>
+                <h2 className="text-sm font-bold text-[#EA580C]">{sec.heading}</h2>
                 {sec.paragraphs.map((p, pIdx) => (
                   <p key={pIdx} className="text-xs text-slate-700 leading-relaxed">
                     {p}

@@ -2,9 +2,16 @@ import { lazy, Suspense, useState } from 'react';
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
+  ChevronRight,
   Crown,
   Flame,
   Gamepad2,
+  Gift,
+  Headphones,
+  MessageCircle,
+  RefreshCw,
+  Send,
+  Sparkles,
   Ticket,
   Trophy,
   Volume2,
@@ -30,7 +37,7 @@ export type ActiveHomeGame =
   | { kind: 'mini'; id: MiniGameId; keralaDraw?: string }
   | null;
 
-type LobbyCategory = 'popular' | 'kerala' | 'lottery' | 'minigames' | 'sports';
+type LobbyCategory = 'popular' | 'lottery' | 'kerala' | 'minigames';
 
 interface HomePageProps {
   user: UserProfile;
@@ -38,6 +45,8 @@ interface HomePageProps {
   gameBets: GameBetRecord[];
   language: AppLanguage;
   activeGame: ActiveHomeGame;
+  officialChannelUrl?: string;
+  supportChannelUrl?: string;
   onSelectGame: (game: ActiveHomeGame) => void;
   onUserUpdated: (partial: Partial<UserProfile>) => void;
   onGameBetsUpdated: (bets: GameBetRecord[]) => void;
@@ -401,6 +410,8 @@ export function HomePage({
   gameBets,
   language,
   activeGame,
+  officialChannelUrl,
+  supportChannelUrl,
   onSelectGame,
   onUserUpdated,
   onGameBetsUpdated,
@@ -409,7 +420,17 @@ export function HomePage({
   onNavigatePage,
 }: HomePageProps) {
   const [category, setCategory] = useState<LobbyCategory>('popular');
+  const [refreshing, setRefreshing] = useState(false);
   const t = getCopy(language).home;
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await onSyncAccount();
+    } finally {
+      window.setTimeout(() => setRefreshing(false), 350);
+    }
+  };
 
   if (activeGame?.kind === 'lottery') {
     return (
@@ -466,27 +487,72 @@ export function HomePage({
 
   const showAll = category === 'popular';
 
+  const recentWinsTicker = [
+    { name: 'Mem***782', game: 'WinGo 30S', amount: '₹1,960.00' },
+    { name: 'Mem***419', game: 'Aviator', amount: '₹4,250.00' },
+    { name: 'Mem***903', game: 'K3 Lottery', amount: '₹880.00' },
+    { name: 'Mem***154', game: 'Mines', amount: '₹3,120.00' },
+    { name: 'Mem***621', game: '5D Lottery', amount: '₹2,400.00' },
+    { name: 'Mem***338', game: 'Kerala Draw', amount: '₹5,000.00' },
+  ];
+
+  const leaderboard = [
+    { rank: 1, name: 'Mem***841', amount: '₹48,920.00' },
+    { rank: 2, name: 'Mem***217', amount: '₹36,450.00' },
+    { rank: 3, name: 'Mem***690', amount: '₹29,180.00' },
+    { rank: 4, name: 'Mem***504', amount: '₹18,740.00' },
+    { rank: 5, name: 'Mem***112', amount: '₹14,290.00' },
+  ];
+
+  const resolvedOfficialUrl =
+    officialChannelUrl && officialChannelUrl.startsWith('http')
+      ? officialChannelUrl
+      : 'https://t.me/maharajgamesofficial';
+  const resolvedSupportUrl =
+    supportChannelUrl && supportChannelUrl.startsWith('http')
+      ? supportChannelUrl
+      : 'https://t.me/maharajgamessupport';
+
   return (
-    <div className="space-y-6">
-      {/* Compact Wallet Balance & Quick Actions Banner */}
-      <div className="royal-blue-gradient text-white rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-100">
+    <div className="space-y-5">
+      {/* Compact Orange Wallet Balance & Quick Actions Hero */}
+      <div className="royal-blue-gradient text-white rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg relative overflow-hidden">
+        <div
+          className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10 pointer-events-none"
+          aria-hidden="true"
+        />
+        <div
+          className="absolute right-12 -bottom-12 w-32 h-32 rounded-full bg-amber-300/15 pointer-events-none"
+          aria-hidden="true"
+        />
+
+        <div className="space-y-1 relative z-10">
+          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-orange-100">
             <Wallet className="w-4 h-4" />
             <span>
               {t.walletBalance} · UID {user.uidNumber}
             </span>
           </div>
-          <div className="text-3xl font-mono font-bold tabular-nums text-white">
-            ₹{user.balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          <div className="flex items-center gap-2.5">
+            <div className="text-3xl font-mono font-extrabold tabular-nums text-white drop-shadow-xs">
+              ₹{user.balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleRefresh()}
+              aria-label="Refresh wallet balance"
+              className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white cursor-pointer"
+            >
+              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+            </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 relative z-10">
           <button
             type="button"
             onClick={() => onNavigateWallet('deposit')}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-xs hover:bg-emerald-400 cursor-pointer whitespace-nowrap shadow-sm"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-[#C2410C] font-extrabold text-xs hover:bg-orange-50 cursor-pointer whitespace-nowrap shadow-sm"
           >
             <ArrowDownToLine className="w-4 h-4" />
             {t.deposit}
@@ -494,7 +560,7 @@ export function HomePage({
           <button
             type="button"
             onClick={() => onNavigateWallet('withdraw')}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-[#1D4ED8] font-bold text-xs hover:bg-blue-50 cursor-pointer whitespace-nowrap shadow-sm"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-orange-950/30 border border-white/30 text-white font-bold text-xs hover:bg-orange-950/45 cursor-pointer whitespace-nowrap"
           >
             <ArrowUpFromLine className="w-4 h-4" />
             {t.withdraw}
@@ -502,52 +568,153 @@ export function HomePage({
           <button
             type="button"
             onClick={() => onNavigatePage('vip')}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-900/50 border border-white/25 text-white font-bold text-xs hover:bg-blue-900/75 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-300 text-amber-950 font-black text-xs hover:bg-amber-200 cursor-pointer whitespace-nowrap shadow-sm"
           >
-            <Crown className="w-4 h-4 text-amber-300" />
+            <Crown className="w-4 h-4" />
             VIP{user.vipLevel || 0}
           </button>
         </div>
       </div>
 
       {/* Live Notice Strip */}
-      <div className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 flex items-center justify-between gap-3 shadow-xs">
+      <div className="bg-white border border-orange-200 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 shadow-xs">
         <button
           type="button"
           onClick={() => onNavigatePage('notifications')}
-          className="flex items-center gap-2.5 text-xs text-slate-700 hover:text-[#1D4ED8] min-w-0 text-left cursor-pointer flex-1"
+          className="flex items-center gap-2.5 text-xs text-slate-700 hover:text-[#EA580C] min-w-0 text-left cursor-pointer flex-1"
         >
-          <Volume2 className="w-4 h-4 text-[#1D4ED8] shrink-0" />
+          <Volume2 className="w-4 h-4 text-[#EA580C] shrink-0" />
           <span className="truncate font-medium">{t.welcomeNotice}</span>
         </button>
         <button
           type="button"
           onClick={() => onNavigatePage('notifications')}
-          className="px-3 py-1 rounded-full bg-[#1D4ED8] text-white text-[11px] font-bold shrink-0 cursor-pointer"
+          className="px-3.5 py-1 rounded-full bg-[#EA580C] hover:bg-[#C2410C] text-white text-[11px] font-bold shrink-0 cursor-pointer"
         >
           Detail
         </button>
       </div>
 
-      {/* Lobby Category Tabs */}
+      {/* POPULAR GAMES SPOTLIGHT (01 / 02 Featured Cards) */}
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Flame className="w-5 h-5 text-[#EA580C]" />
+            <h2 className="text-base sm:text-lg font-extrabold text-[#1C1917]">Popular Games</h2>
+          </div>
+          <span className="text-xs font-semibold text-[#C2410C]">Trending Now</span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => onSelectGame({ kind: 'lottery', id: 'wingo' })}
+            className="group relative bg-gradient-to-r from-[#FFEDD5] via-[#FFF7ED] to-white border border-orange-200 hover:border-[#EA580C] rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-xs cursor-pointer text-left transition-all"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-orange-200 shadow-xs">
+                <img
+                  src="/src/assets/images/game_wingo_card_1797163095392.jpg"
+                  alt="WinGo 30S"
+                  decoding="async"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                />
+                <span className="absolute top-0 left-0 px-1.5 py-0.5 rounded-br-lg bg-[#EA580C] text-white text-[10px] font-black font-mono">
+                  01
+                </span>
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-black text-[#1C1917]">WINGO 30S / 1M</div>
+                <div className="text-[11px] font-semibold text-[#C2410C] mt-0.5">
+                  Fast Color Prediction
+                </div>
+                <div className="text-[10px] font-mono font-bold text-emerald-700 mt-1">
+                  RTP 97.6% · LIVE
+                </div>
+              </div>
+            </div>
+            <span className="px-3 py-1.5 rounded-lg bg-[#EA580C] text-white text-xs font-extrabold shrink-0">
+              Play
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSelectGame({ kind: 'mini', id: 'aviator' })}
+            className="group relative bg-gradient-to-r from-[#FFE4E6]/70 via-[#FFF7ED] to-white border border-orange-200 hover:border-[#EA580C] rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-xs cursor-pointer text-left transition-all"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-orange-200 shadow-xs">
+                <img
+                  src="/src/assets/images/game_aviator_ai_1797120539783.jpg"
+                  alt="Aviator"
+                  decoding="async"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                />
+                <span className="absolute top-0 left-0 px-1.5 py-0.5 rounded-br-lg bg-[#BE123C] text-white text-[10px] font-black font-mono">
+                  02
+                </span>
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-black text-[#1C1917]">AVIATOR CRASH</div>
+                <div className="text-[11px] font-semibold text-[#BE123C] mt-0.5">
+                  Cashout Multiplier
+                </div>
+                <div className="text-[10px] font-mono font-bold text-emerald-700 mt-1">
+                  RTP 96.2% · HOT
+                </div>
+              </div>
+            </div>
+            <span className="px-3 py-1.5 rounded-lg bg-[#EA580C] text-white text-xs font-extrabold shrink-0">
+              Play
+            </span>
+          </button>
+        </div>
+      </section>
+
+      {/* WINNING NOW STRIP */}
+      <div className="bg-white border border-orange-100 rounded-2xl p-3 shadow-xs overflow-hidden">
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1C1917]">
+            <Sparkles className="w-4 h-4 text-[#EA580C]" />
+            <span>Winning Now</span>
+          </div>
+          <span className="text-[10px] font-bold text-emerald-700">Live Payouts</span>
+        </div>
+        <div className="overflow-hidden">
+          <div className="animate-marquee gap-4 pr-4">
+            {[...recentWinsTicker, ...recentWinsTicker].map((w, idx) => (
+              <div
+                key={`${w.name}_${idx}`}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-orange-50/70 border border-orange-100 mr-3 text-xs shrink-0"
+              >
+                <span className="font-mono font-bold text-slate-700">{w.name}</span>
+                <span className="text-slate-500">{w.game}</span>
+                <span className="font-mono font-extrabold text-emerald-700">{w.amount}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Lobby Category Tabs (Sports / Saba Removed) */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
         {(
           [
             { id: 'popular', label: 'Popular' },
-            { id: 'kerala', label: 'Kerala' },
             { id: 'lottery', label: 'Lottery' },
+            { id: 'kerala', label: 'Kerala' },
             { id: 'minigames', label: 'Mini Games' },
-            { id: 'sports', label: 'Sports' },
           ] as const
         ).map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => setCategory(tab.id)}
-            className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+            className={`px-4 py-2 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
               category === tab.id
                 ? 'royal-blue-gradient text-white shadow-sm'
-                : 'bg-white border border-slate-200 text-slate-700 hover:border-[#1D4ED8]'
+                : 'bg-white border border-orange-200 text-slate-700 hover:border-[#EA580C] hover:text-[#EA580C]'
             }`}
           >
             {tab.label}
@@ -560,10 +727,10 @@ export function HomePage({
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <span className="w-6 h-6 rounded-full bg-[#1D4ED8] text-white font-extrabold text-xs flex items-center justify-center">
+              <span className="w-6 h-6 rounded-full bg-[#EA580C] text-white font-extrabold text-xs flex items-center justify-center">
                 4
               </span>
-              <h2 className="text-base sm:text-lg font-bold text-[#0F172A]">{t.lottery}</h2>
+              <h2 className="text-base sm:text-lg font-extrabold text-[#1C1917]">{t.lottery}</h2>
             </div>
             <span className="text-xs text-slate-500">{t.periodSyncLabel}</span>
           </div>
@@ -574,7 +741,7 @@ export function HomePage({
                 key={game.id}
                 type="button"
                 onClick={() => onSelectGame({ kind: 'lottery', id: game.id })}
-                className="group relative aspect-[3/4] rounded-2xl overflow-hidden border border-slate-200 hover:border-[#2563EB] transition-all text-left cursor-pointer shadow-md bg-white"
+                className="group relative aspect-[3/4] rounded-2xl overflow-hidden border border-orange-200 hover:border-[#EA580C] transition-all text-left cursor-pointer shadow-md bg-white"
               >
                 <img
                   src={game.image}
@@ -583,7 +750,7 @@ export function HomePage({
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
-                <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0F172A]/90 via-[#1E3A8A]/45 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-stone-950/90 via-orange-950/40 to-transparent" />
                 <div className="absolute inset-x-2 bottom-2.5 text-center">
                   <div className="text-xs sm:text-sm font-extrabold tracking-wide text-white drop-shadow">
                     {game.title}
@@ -595,15 +762,68 @@ export function HomePage({
         </section>
       )}
 
-      {/* KERALA DAILY LOTTERIES (Exact Colorful 02-22-20 Grid) */}
+      {/* TWIN PROMO CARDS (Invite & Earn + Deposit Wheel) */}
+      {showAll && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => onNavigatePage('promotion')}
+            className="rounded-2xl p-4 bg-gradient-to-r from-[#FF7A18] to-[#EA580C] text-white flex items-center justify-between gap-3 text-left shadow-md hover:-translate-y-0.5 transition-transform cursor-pointer"
+          >
+            <div className="space-y-1">
+              <div className="text-xs font-bold text-orange-100 uppercase tracking-wider">
+                Referral Program
+              </div>
+              <div className="text-lg font-black leading-tight">Invite &amp; Earn</div>
+              <div className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white text-[#C2410C] text-[11px] font-extrabold mt-1">
+                <span>Claim Now</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <div className="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+              <Gift className="w-8 h-8 text-amber-200" />
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigatePage('wheel')}
+            className="rounded-2xl p-4 bg-gradient-to-r from-[#F59E0B] via-[#EA580C] to-[#DC2626] text-white flex items-center justify-between gap-3 text-left shadow-md hover:-translate-y-0.5 transition-transform cursor-pointer"
+          >
+            <div className="space-y-1">
+              <div className="text-xs font-bold text-amber-100 uppercase tracking-wider">
+                Free Daily Spin
+              </div>
+              <div className="text-lg font-black leading-tight">Win ₹200 Wheel</div>
+              <div className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-300 text-amber-950 text-[11px] font-extrabold mt-1">
+                <span>Spin Now</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <div
+              className="w-14 h-14 rounded-full border-2 border-white flex items-center justify-center shrink-0 shadow-inner"
+              style={{
+                background:
+                  'conic-gradient(#EA580C 0deg 60deg, #FEF08A 60deg 120deg, #DC2626 120deg 180deg, #FEF08A 180deg 240deg, #F97316 240deg 300deg, #FEF08A 300deg 360deg)',
+              }}
+            >
+              <span className="w-7 h-7 rounded-full bg-white text-[#C2410C] text-[9px] font-black flex items-center justify-center">
+                ₹200
+              </span>
+            </div>
+          </button>
+        </div>
+      )}
+
+      {/* KERALA DAILY LOTTERIES */}
       {(showAll || category === 'kerala') && (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Ticket className="w-5 h-5 text-[#16A34A]" />
-              <h2 className="text-base sm:text-lg font-bold text-[#0F172A]">Kerala Lotteries</h2>
+              <Ticket className="w-5 h-5 text-[#EA580C]" />
+              <h2 className="text-base sm:text-lg font-extrabold text-[#1C1917]">Kerala Lotteries</h2>
             </div>
-            <span className="text-xs font-bold text-amber-600">PRIZE 1 Crore · ₹50</span>
+            <span className="text-xs font-bold text-[#C2410C]">PRIZE 1 Crore · ₹50</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -614,7 +834,6 @@ export function HomePage({
                 onClick={() => onSelectGame({ kind: 'mini', id: 'kerala', keralaDraw: card.code })}
                 className={`relative rounded-2xl p-4 bg-gradient-to-br ${card.cardGradient} text-white text-left space-y-3 shadow-md hover:-translate-y-0.5 transition-transform cursor-pointer overflow-hidden`}
               >
-                {/* Faint ticket stub watermark decoration */}
                 <div className="absolute right-2 bottom-6 w-28 h-16 rounded-lg bg-white/15 border border-white/20 p-1.5 pointer-events-none rotate-2">
                   <div className="text-[8px] font-bold opacity-85">FIRST PRIZE ₹1 Cr</div>
                   <div className="text-[8px] font-mono opacity-75 mt-1">2nd ₹30L · 3rd ₹5L</div>
@@ -647,13 +866,13 @@ export function HomePage({
         </section>
       )}
 
-      {/* MINI GAMES & STAKE ORIGINALS (7 Games with Distinct Colorful Logos + Old Aviator AI Logo) */}
+      {/* MINI GAMES & ORIGINALS (7 Games) */}
       {(showAll || category === 'minigames') && (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <Flame className="w-5 h-5 text-[#1D4ED8]" />
-              <h2 className="text-base sm:text-lg font-bold text-[#0F172A]">
+              <Flame className="w-5 h-5 text-[#EA580C]" />
+              <h2 className="text-base sm:text-lg font-extrabold text-[#1C1917]">
                 {t.miniGames} &amp; Originals
               </h2>
             </div>
@@ -668,7 +887,7 @@ export function HomePage({
                 onClick={() => onSelectGame({ kind: 'mini', id: game.id })}
                 className="group flex flex-col gap-1.5 text-left cursor-pointer"
               >
-                <div className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden border border-slate-200 group-hover:border-[#2563EB] transition-all shadow-md bg-slate-900">
+                <div className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden border border-orange-200 group-hover:border-[#EA580C] transition-all shadow-md bg-slate-900">
                   {game.image ? (
                     <>
                       <img
@@ -706,46 +925,113 @@ export function HomePage({
         </section>
       )}
 
-      {/* SPORTSBOOK (ONLY Saba Sports — Exact 01-29-13 Style) */}
-      {(showAll || category === 'sports') && (
-        <section className="space-y-3">
+      {/* RANKINGS PODIUM (Inspired by reference video) */}
+      {showAll && (
+        <section className="bg-white border border-orange-200 rounded-3xl p-4 sm:p-5 space-y-4 shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-[#1D4ED8]" />
-              <h2 className="text-base sm:text-lg font-bold text-[#0F172A]">Sports</h2>
+              <Trophy className="w-5 h-5 text-[#EA580C]" />
+              <h2 className="text-base sm:text-lg font-extrabold text-[#1C1917]">Top Rankings</h2>
             </div>
-            <span className="text-xs text-slate-500">Live Odds · NBA · Cricket · Soccer</span>
+            <span className="text-xs font-bold text-[#C2410C]">Today&apos;s Winners</span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onSelectGame({ kind: 'mini', id: 'sabasports' })}
-            className="w-full relative rounded-2xl overflow-hidden border border-orange-300/60 hover:border-[#EA580C] text-left cursor-pointer shadow-md group h-40 bg-gradient-to-r from-[#5B1D1D] via-[#B91C1C] to-[#F97316]"
-          >
-            <img
-              src="/assets/aistudio/Screenshot_2026-12-17-03-04-10-011_com.RAXI.WIN.app-edit_4a4b6c9d.jpg"
-              alt="Saba Sports"
-              referrerPolicy="no-referrer"
-              className="absolute right-0 top-0 h-full w-48 sm:w-64 object-cover object-top opacity-95 group-hover:scale-105 transition-transform duration-300"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#450A0A] via-[#7F1D1D]/90 to-transparent px-6 flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-white text-[#D91E18] border-4 border-red-200 flex flex-col items-center justify-center font-black leading-none shadow-lg shrink-0">
-                <span className="text-sm tracking-tight">SA</span>
-                <span className="text-sm tracking-tight">BA</span>
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 items-end pt-2">
+            {/* #2 */}
+            <div className="rounded-2xl bg-gradient-to-b from-slate-100 to-white border border-slate-200 p-3 text-center space-y-1">
+              <div className="w-8 h-8 rounded-full bg-slate-300 text-slate-900 font-black text-xs mx-auto flex items-center justify-center">
+                2
               </div>
-              <div className="max-w-xs">
-                <div className="text-2xl sm:text-3xl font-black tracking-wide text-white italic drop-shadow">
-                  SABA <span className="font-extrabold">SPORTS</span>
-                </div>
-                <div className="text-xs text-orange-100 font-semibold mt-0.5">
-                  Daily Google Live Scores · Cricket · Soccer · NBA · Kabaddi
-                </div>
+              <div className="text-[11px] font-mono font-bold text-slate-700 truncate">
+                {leaderboard[1].name}
+              </div>
+              <div className="text-xs font-mono font-extrabold text-[#C2410C] truncate">
+                {leaderboard[1].amount}
               </div>
             </div>
-          </button>
+
+            {/* #1 */}
+            <div className="rounded-2xl bg-gradient-to-b from-[#FFEDD5] to-[#FFF7ED] border-2 border-[#F59E0B] p-3.5 text-center space-y-1.5 shadow-md -mt-2">
+              <div className="w-10 h-10 rounded-full bg-gradient-to-b from-amber-300 to-orange-500 text-white font-black text-sm mx-auto flex items-center justify-center shadow">
+                <Crown className="w-5 h-5" />
+              </div>
+              <div className="text-xs font-mono font-extrabold text-[#1C1917] truncate">
+                {leaderboard[0].name}
+              </div>
+              <div className="text-sm font-mono font-black text-[#EA580C] truncate">
+                {leaderboard[0].amount}
+              </div>
+            </div>
+
+            {/* #3 */}
+            <div className="rounded-2xl bg-gradient-to-b from-orange-100/70 to-white border border-orange-200 p-3 text-center space-y-1">
+              <div className="w-8 h-8 rounded-full bg-amber-600 text-white font-black text-xs mx-auto flex items-center justify-center">
+                3
+              </div>
+              <div className="text-[11px] font-mono font-bold text-slate-700 truncate">
+                {leaderboard[2].name}
+              </div>
+              <div className="text-xs font-mono font-extrabold text-[#C2410C] truncate">
+                {leaderboard[2].amount}
+              </div>
+            </div>
+          </div>
+
+          <div className="divide-y divide-orange-100 pt-1">
+            {leaderboard.slice(3).map((row) => (
+              <div key={row.rank} className="py-2 flex items-center justify-between text-xs">
+                <div className="flex items-center gap-3">
+                  <span className="w-6 h-6 rounded-full bg-orange-50 text-[#C2410C] font-mono font-bold flex items-center justify-center">
+                    {row.rank}
+                  </span>
+                  <span className="font-mono font-semibold text-slate-800">{row.name}</span>
+                </div>
+                <span className="font-mono font-extrabold text-emerald-700 tabular-nums">
+                  {row.amount}
+                </span>
+              </div>
+            ))}
+          </div>
         </section>
       )}
 
+      {/* SUBSCRIBE TO MAHARAJ GAMES (Channels & Support) */}
+      <section className="royal-blue-gradient text-white rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
+        <div className="space-y-0.5">
+          <div className="text-sm font-black">Subscribe to Maharaj Games</div>
+          <div className="text-xs text-orange-100">
+            Get daily gift codes, draw alerts &amp; 24/7 Telegram support.
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={resolvedOfficialUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-[#C2410C] text-xs font-extrabold hover:bg-orange-50 shadow-xs"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>Official Channel</span>
+          </a>
+          <a
+            href={resolvedSupportUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-950/35 border border-white/30 text-white text-xs font-bold hover:bg-orange-950/50"
+          >
+            <Headphones className="w-3.5 h-3.5" />
+            <span>24/7 Support</span>
+          </a>
+          <button
+            type="button"
+            onClick={() => onNavigatePage('service')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-300 text-amber-950 text-xs font-extrabold hover:bg-amber-200 cursor-pointer"
+          >
+            <MessageCircle className="w-3.5 h-3.5" />
+            <span>Self-Service</span>
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

@@ -2837,7 +2837,7 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
                     {recentGameBets.length === 0 ? (
                       <tr>
                         <td colSpan={4} className="py-8 text-center text-slate-500">
-                          No bets placed yet. Live bets across WinGo, Aviator, Mines, SaBa, and Kerala appear here instantly.
+                          No bets placed yet. Live bets across WinGo, Aviator, Mines, and Kerala appear here instantly.
                         </td>
                       </tr>
                     ) : (
