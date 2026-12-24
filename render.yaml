@@ -1,0 +1,31 @@
+# Free-tier test deployment only. The PostgreSQL free tier is temporary;
+# do not use this Blueprint with real member or payment data.
+services:
+  - type: web
+    name: nexavip-games
+    runtime: node
+    plan: free
+    buildCommand: npm ci --legacy-peer-deps && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nexavip-support-db
+          property: connectionString
+      - key: DATA_DIR
+        value: /tmp/nexavip-render
+      - key: ADMIN_SESSION_SECRET
+        generateValue: true
+      - key: ADMIN_PASSCODE
+        sync: false
+
+databases:
+  - name: nexavip-support-db
+    databaseName: nexavip
+    user: nexavip
+    plan: free
