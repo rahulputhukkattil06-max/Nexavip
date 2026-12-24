@@ -1,0 +1,10 @@
+{
+  "appId": "com.maharajgames.app",
+  "appName": "Maharaj Games",
+  "webDir": "dist",
+  "server": {
+    "url": "https://maharaj-games.onrender.com",
+    "cleartext": false,
+    "allowNavigation": ["maharaj-games.onrender.com"]
+  }
+}

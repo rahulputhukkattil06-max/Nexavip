@@ -288,6 +288,22 @@ export function PromotionPage({
   return (
     <div className="max-w-3xl mx-auto space-y-5">
       {/* 4-Tab Segmented Header: Agency | Invite reward | Subordinate | Charts */}
+      <a
+        href="https://github.com/rahulputhukkattil06-max/Nexavip/releases/latest/download/MaharajGames.apk"
+        className="flex items-center justify-between gap-3 rounded-2xl border border-orange-300 bg-white p-4 shadow-sm transition-colors hover:bg-orange-50"
+      >
+        <span className="flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-100 text-orange-700">
+            <Download className="h-5 w-5" />
+          </span>
+          <span>
+            <span className="block text-sm font-bold text-slate-900">Download Maharaj Games for Android</span>
+            <span className="block text-[11px] text-slate-500">Test APK · Internet connection required</span>
+          </span>
+        </span>
+        <ExternalLink className="h-4 w-4 shrink-0 text-orange-700" />
+      </a>
+
       <div className="bg-white border border-orange-200 rounded-full p-1 grid grid-cols-4 gap-1 shadow-xs">
         {(
           [

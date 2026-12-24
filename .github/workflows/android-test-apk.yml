@@ -1,0 +1,83 @@
+name: Build and publish Android test APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'capacitor.config.json'
+      - 'android/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'src/components/PromotionPage.tsx'
+      - '.github/workflows/android-test-apk.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-test-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.14.0'
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Install dependencies and build web app
+        run: |
+          npm ci --legacy-peer-deps
+          npm run lint
+          npm run build
+
+      - name: Sync Android project
+        run: npx cap sync android
+
+      - name: Build installable test APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Prepare APK download
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk MaharajGames.apk
+
+      - name: Keep build artifact if release publishing fails
+        uses: actions/upload-artifact@v4
+        with:
+          name: MaharajGames-test-apk
+          path: MaharajGames.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          tag="android-test-${RUN_NUMBER}"
+          gh release create "$tag" MaharajGames.apk \
+            --title "Maharaj Games Android test ${RUN_NUMBER}" \
+            --notes "Test APK for https://maharaj-games.onrender.com. Requires internet access. This is a debug-signed test build, not a Play Store release. Free-tier hosting and database are temporary; do not use real member or payment data."
+          gh release edit "$tag" --latest
