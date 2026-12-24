@@ -75,7 +75,7 @@ const AboutUsPage = lazy(() =>
 
 const REMEMBER_TOKEN_KEY = 'maharaj_remember_token';
 const LANG_STORAGE_KEY = 'maharaj_lang';
-const LOGIN_NOTICE_SESSION_KEY = 'maharaj_login_notice_shown';
+const LOGIN_NOTICE_SESSION_KEY = 'maharaj_login_notice_santa_xmas_2026';
 const PENDING_INVITE_KEY = 'maharaj_pending_invite';
 
 function purgeLegacyStorageKeys() {

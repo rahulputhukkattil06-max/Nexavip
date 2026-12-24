@@ -486,9 +486,9 @@ export function ActivityPage({
             {[
               {
                 key: 'deposit_tiers',
-                title: '1st Deposit Welcome Bonus (+₹30) & Weekly Deposit Tiers',
-                subtitle: 'Claim +₹30 instant welcome bonus on your first approved deposit plus weekly deposit tier rewards',
-                tag: '+₹30 WELCOME',
+                title: 'Christmas Deposit Bonus Tiers (Up to +₹1,250)',
+                subtitle: '₹100→+₹28 · ₹200→+₹56 · ₹300→+₹80 · ₹500→+₹100 · ₹1K→+₹200 · ₹2K→+₹350 · ₹3K→+₹500 · ₹5K→+₹1,250',
+                tag: 'UP TO +₹1,250',
                 onClick: () => setSubView('deposit_tiers'),
                 gradient: 'from-[#EA580C] to-[#9A3412]',
               },
@@ -1342,9 +1342,9 @@ export function ActivityPage({
       {subView === 'deposit_tiers' && (
         <div className="space-y-4">
           <div className="royal-blue-gradient text-white rounded-3xl p-5 space-y-2 shadow-lg">
-            <h2 className="text-lg font-extrabold">First Deposit Welcome Bonus &amp; Weekly Tiers</h2>
+            <h2 className="text-lg font-extrabold">Deposit Bonus Tiers — Up to +₹1,250 Extra</h2>
             <p className="text-xs text-orange-100">
-              All new members start with ₹30 Signup Bonus, plus +₹30 Welcome Bonus on their first approved deposit and weekly deposit tier rewards!
+              Earn instant extra bonus cash on every qualifying approved deposit! Higher deposits unlock bigger bonuses automatically.
             </p>
           </div>
           <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
@@ -1352,23 +1352,25 @@ export function ActivityPage({
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
                   <th className="py-3 px-4">Deposit Amount</th>
-                  <th className="py-3 px-4 text-right">1st Bonus</th>
-                  <th className="py-3 px-4 text-right">Weekly Tier</th>
+                  <th className="py-3 px-4 text-right">Bonus Cash</th>
+                  <th className="py-3 px-4 text-right">Total Credited</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 font-mono">
+              <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
                 {[
-                  { amt: '₹100', first: '+₹30', wk: '+₹6' },
-                  { amt: '₹300', first: '+₹30', wk: '+₹6' },
-                  { amt: '₹500', first: '+₹30', wk: '+₹12' },
-                  { amt: '₹1,000', first: '+₹30', wk: '+₹20' },
-                  { amt: '₹10,000', first: '+₹30', wk: '+₹86' },
-                  { amt: '₹1,00,000', first: '+₹30', wk: '+₹466' },
+                  { dep: 100, bonus: 28 },
+                  { dep: 200, bonus: 56 },
+                  { dep: 300, bonus: 80 },
+                  { dep: 500, bonus: 100 },
+                  { dep: 1000, bonus: 200 },
+                  { dep: 2000, bonus: 350 },
+                  { dep: 3000, bonus: 500 },
+                  { dep: 5000, bonus: 1250 },
                 ].map((r) => (
-                  <tr key={r.amt}>
-                    <td className="py-2.5 px-4 font-bold text-slate-900">{r.amt}</td>
-                    <td className="py-2.5 px-4 text-right text-emerald-600 font-bold">{r.first}</td>
-                    <td className="py-2.5 px-4 text-right text-[#EA580C] font-bold">{r.wk}</td>
+                  <tr key={r.dep} className={r.dep === 5000 ? 'bg-orange-50/70' : ''}>
+                    <td className="py-2.5 px-4 font-bold text-slate-900">₹{r.dep.toLocaleString()}</td>
+                    <td className="py-2.5 px-4 text-right text-emerald-600 font-bold">+₹{r.bonus.toLocaleString()}</td>
+                    <td className="py-2.5 px-4 text-right text-[#EA580C] font-bold">₹{(r.dep + r.bonus).toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>

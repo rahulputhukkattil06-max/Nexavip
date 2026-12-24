@@ -12,6 +12,7 @@ import {
   CreditCard,
   History,
   Lock,
+  PlayCircle,
   Plus,
   QrCode,
   RefreshCw,
@@ -29,6 +30,7 @@ import {
   UserProfile,
   WithdrawalRequest,
 } from '../types';
+import { getDepositBonusForAmount } from '../utils/depositBonus';
 
 interface WalletPageProps {
   user: UserProfile;
@@ -478,7 +480,7 @@ export function WalletPage({
       setDepRefId('');
       setSuccess(
         `Deposit request submitted (₹${data.deposit.amount.toLocaleString()}${
-          data.deposit.bonusAmount > 0 ? ` + ₹${data.deposit.bonusAmount.toFixed(2)} welcome bonus` : ''
+          data.deposit.bonusAmount > 0 ? ` + ₹${data.deposit.bonusAmount.toLocaleString()} deposit bonus` : ''
         }). Deposits usually credit within 1–5 minutes.`
       );
     } catch (err) {
@@ -824,6 +826,31 @@ export function WalletPage({
       {/* ======================================================= */}
       {subTab === 'deposit' && !checkoutOpen && (
         <form onSubmit={handleOpenCheckout} className="space-y-5">
+          {/* Separate Christmas Deposit Video Guide (with AI voice) */}
+          <div className="rounded-2xl overflow-hidden border border-amber-300/70 bg-[#101c16] text-white shadow-md">
+            <div className="px-4 py-2.5 flex items-center justify-between gap-2 border-b border-amber-400/20">
+              <div className="flex items-center gap-2 min-w-0">
+                <PlayCircle className="w-4 h-4 text-amber-300 shrink-0" />
+                <span className="text-xs font-bold tracking-tight truncate">
+                  Christmas Deposit Guide (With Voice)
+                </span>
+              </div>
+              <span className="text-[11px] font-medium text-amber-200 whitespace-nowrap shrink-0">
+                UPI · USDT · Bonus
+              </span>
+            </div>
+            <video
+              controls
+              playsInline
+              preload="metadata"
+              poster="/src/assets/images/xmas_deposit_scene_1_1798076141070.jpg"
+              className="w-full aspect-video bg-black block"
+            >
+              <source src="/assets/videos/deposit_guide_xmas.mp4" type="video/mp4" />
+              Your browser does not support video playback.
+            </video>
+          </div>
+
           <div className="grid grid-cols-2 gap-4">
             <button
               type="button"
@@ -879,18 +906,28 @@ export function WalletPage({
             <div className="grid grid-cols-4 gap-2.5">
               {QUICK_DEPOSIT_AMOUNTS.map((amt) => {
                 const selected = Number(depAmount) === amt;
+                const tierBonus = getDepositBonusForAmount(amt);
                 return (
                   <button
                     key={amt}
                     type="button"
                     onClick={() => setDepAmount(String(amt))}
-                    className={`relative py-2.5 px-2 rounded-xl font-mono text-xs font-bold border cursor-pointer transition-colors tabular-nums ${
+                    className={`relative py-2 px-1.5 rounded-xl font-mono border cursor-pointer transition-colors tabular-nums flex flex-col items-center justify-center gap-0.5 ${
                       selected
-                        ? 'royal-blue-gradient text-white border-blue-700 shadow'
+                        ? 'royal-blue-gradient text-white border-orange-700 shadow'
                         : 'bg-slate-50 border-slate-200 text-slate-800 hover:border-orange-400'
                     }`}
                   >
-                    ₹{amt >= 1000 ? `${amt / 1000}K` : amt}
+                    <span className="text-xs font-bold">
+                      ₹{amt >= 1000 ? `${amt / 1000}K` : amt}
+                    </span>
+                    <span
+                      className={`text-[10px] font-bold leading-none ${
+                        selected ? 'text-amber-100' : 'text-emerald-700'
+                      }`}
+                    >
+                      +₹{tierBonus.toLocaleString()}
+                    </span>
                   </button>
                 );
               })}
@@ -911,11 +948,13 @@ export function WalletPage({
               />
             </div>
 
-            {!user.firstDepositBonusClaimed && (
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center justify-between gap-2">
-                <span>1st Deposit Welcome Bonus included:</span>
-                <span className="font-mono font-bold text-emerald-900">
-                  +₹30.00 Extra
+            {getDepositBonusForAmount(numericDepAmount) > 0 && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold">
+                  Deposit Bonus Included (+₹{getDepositBonusForAmount(numericDepAmount).toLocaleString()}):
+                </span>
+                <span className="font-mono font-bold text-emerald-800 tabular-nums">
+                  ₹{numericDepAmount.toLocaleString()} + ₹{getDepositBonusForAmount(numericDepAmount).toLocaleString()} = ₹{(numericDepAmount + getDepositBonusForAmount(numericDepAmount)).toLocaleString()}
                 </span>
               </div>
             )}
@@ -923,10 +962,14 @@ export function WalletPage({
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1.5 leading-relaxed">
               <div className="font-semibold text-slate-900 flex items-center gap-1.5">
                 <BookOpen className="w-3.5 h-3.5 text-orange-700" />
-                <span>Deposit Rules &amp; Customer Support</span>
+                <span>Deposit Rules &amp; Bonus Tiers</span>
               </div>
               <p>
-                Deposits are usually credited within <strong className="text-slate-900">1–5 minutes</strong>. Minimum ₹100 total approved deposit unlocks withdrawals. Your first approved deposit grants an automatic <strong className="text-slate-900">+₹30.00 welcome bonus</strong>.
+                Deposits are usually credited within <strong className="text-slate-900">1–5 minutes</strong>. Minimum ₹100 total approved deposit unlocks withdrawals. Bonus tiers:{' '}
+                <strong className="text-slate-900 tabular-nums">
+                  ₹100→+₹28 · ₹200→+₹56 · ₹300→+₹80 · ₹500→+₹100 · ₹1K→+₹200 · ₹2K→+₹350 · ₹3K→+₹500 · ₹5K→+₹1,250
+                </strong>
+                .
               </p>
               <p>
                 Any deposit issue? Contact Telegram{' '}
@@ -1290,6 +1333,31 @@ export function WalletPage({
       {/* ======================================================= */}
       {subTab === 'withdraw' && (
         <div className="space-y-5">
+          {/* Separate Christmas Withdrawal Video Guide (with AI voice) */}
+          <div className="rounded-2xl overflow-hidden border border-amber-300/70 bg-[#101c16] text-white shadow-md">
+            <div className="px-4 py-2.5 flex items-center justify-between gap-2 border-b border-amber-400/20">
+              <div className="flex items-center gap-2 min-w-0">
+                <PlayCircle className="w-4 h-4 text-amber-300 shrink-0" />
+                <span className="text-xs font-bold tracking-tight truncate">
+                  Christmas Withdrawal Guide (With Voice)
+                </span>
+              </div>
+              <span className="text-[11px] font-medium text-amber-200 whitespace-nowrap shrink-0">
+                Bank · UPI · USDT
+              </span>
+            </div>
+            <video
+              controls
+              playsInline
+              preload="metadata"
+              poster="/src/assets/images/xmas_withdraw_scene_1_1798076138991.jpg"
+              className="w-full aspect-video bg-black block"
+            >
+              <source src="/assets/videos/withdrawal_guide_xmas.mp4" type="video/mp4" />
+              Your browser does not support video playback.
+            </video>
+          </div>
+
           {/* 3 Method Tabs: BANK CARD / UPI / USDT (Bind each 1 time, permanently locked) */}
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-orange-800 bg-orange-50 border border-orange-200 rounded-xl px-3.5 py-2">

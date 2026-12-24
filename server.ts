@@ -513,6 +513,29 @@ async function shortenExternalUrl(
   return result;
 }
 
+const DEPOSIT_BONUS_TIERS = [
+  { depositAmount: 100, bonusAmount: 28 },
+  { depositAmount: 200, bonusAmount: 56 },
+  { depositAmount: 300, bonusAmount: 80 },
+  { depositAmount: 500, bonusAmount: 100 },
+  { depositAmount: 1000, bonusAmount: 200 },
+  { depositAmount: 2000, bonusAmount: 350 },
+  { depositAmount: 3000, bonusAmount: 500 },
+  { depositAmount: 5000, bonusAmount: 1250 },
+];
+
+function computeDepositBonus(amount: number): number {
+  const num = Number(amount);
+  if (!Number.isFinite(num) || num < 100) return 0;
+  let bonus = 0;
+  for (const tier of DEPOSIT_BONUS_TIERS) {
+    if (num >= tier.depositAmount) {
+      bonus = tier.bonusAmount;
+    }
+  }
+  return bonus;
+}
+
 function creditApprovedDeposit(
   user: StoredPhoneUser,
   dep: StoredDeposit,
@@ -524,7 +547,7 @@ function creditApprovedDeposit(
   const now = Date.now();
   ensureUserDailyStats(user, now);
 
-  const actualBonus = !user.firstDepositBonusClaimed ? 30 : 0;
+  const actualBonus = computeDepositBonus(dep.amount);
 
   dep.bonusAmount = actualBonus;
   dep.totalCredited = Number((dep.amount + actualBonus).toFixed(2));
@@ -3937,8 +3960,7 @@ async function startServer() {
       return res.status(400).json({ error: 'Enter a valid Tron TRC20 transaction hash (min 10 chars).' });
     }
 
-    const isFirstDeposit = !user.firstDepositBonusClaimed;
-    const bonusAmount = isFirstDeposit ? 30 : 0;
+    const bonusAmount = computeDepositBonus(numAmount);
     const totalCredited = Number((numAmount + bonusAmount).toFixed(2));
     const now = Date.now();
     const depId = `dep_${now}_${Math.random().toString(36).slice(2, 7)}`;
@@ -3965,7 +3987,7 @@ async function startServer() {
       amount: totalCredited,
       status: 'Pending',
       description: `${method} (${dep.channel}) ₹${numAmount}${
-        bonusAmount > 0 ? ` + ₹${bonusAmount} Welcome Bonus` : ''
+        bonusAmount > 0 ? ` + ₹${bonusAmount} Deposit Bonus` : ''
       } — Pending`,
       walletAddress: cleanRef,
       txHash: cleanRef,
@@ -4048,8 +4070,7 @@ async function startServer() {
         });
       }
 
-      const isFirstDeposit = !user.firstDepositBonusClaimed;
-      const bonusAmount = isFirstDeposit ? 30 : 0;
+      const bonusAmount = computeDepositBonus(numAmount);
       const totalCredited = Number((numAmount + bonusAmount).toFixed(2));
 
       const dep: StoredDeposit = {
@@ -4075,7 +4096,7 @@ async function startServer() {
         amount: totalCredited,
         status: 'Pending',
         description: `UPI (Razorpay Auto UPI) ₹${numAmount}${
-          bonusAmount > 0 ? ` + ₹${bonusAmount} Welcome Bonus` : ''
+          bonusAmount > 0 ? ` + ₹${bonusAmount} Deposit Bonus` : ''
         } — Pending`,
         walletAddress: orderData.id,
         txHash: orderData.id,
