@@ -14,6 +14,7 @@ import {
   Sparkles,
   Star,
   Users,
+  Zap,
 } from 'lucide-react';
 import { GameBetRecord, UserProfile } from '../../types';
 import { compute24HourPeriod, MiniGameId } from '../../utils/periodEngine';
@@ -392,6 +393,9 @@ export function MiniGames({
   const [coinFlipping, setCoinFlipping] = useState<boolean>(false);
   const [coinResult, setCoinResult] = useState<{ side: CoinSide; won: boolean } | null>(null);
   const [coinSpinAngle, setCoinSpinAngle] = useState<number>(0);
+  const [coinTurbo, setCoinTurbo] = useState<boolean>(false);
+  const [coinStreak, setCoinStreak] = useState<number>(0);
+  const [coinHistory, setCoinHistory] = useState<Array<{ side: CoinSide; won: boolean }>>([]);
 
   const miniTimersRef = useRef<number[]>([]);
 
@@ -706,13 +710,9 @@ export function MiniGames({
         if (cancelled) return;
         const elapsedSec = (Date.now() - flyStart) / 1000;
         const cur = Number(
-          (
-            1 +
-            Math.pow(elapsedSec, 1.38) * 0.4 +
-            (elapsedSec > 6 ? Math.pow(elapsedSec - 6, 2.2) * 0.75 : 0)
-          ).toFixed(2)
+          (1 + elapsedSec * 0.14 + Math.pow(elapsedSec, 1.45) * 0.06).toFixed(2)
         );
-        setSunburstAngle((prev) => (prev + 0.7) % 360);
+        setSunburstAngle((prev) => (prev + 0.45) % 360);
 
         if (
           box1ModeRef.current === 'auto' &&
@@ -1085,22 +1085,31 @@ export function MiniGames({
     setFeedback(null);
     setCoinFlipping(true);
     const landedSide: CoinSide = getSecureRandomFloat() < 0.5 ? 'Crown' : 'Star';
-    const nextAngle = coinSpinAngle + 1080 + (landedSide === 'Crown' ? 0 : 180);
+    const pickedSide = coinPick;
+    const betSnap = betAmount;
+    const fullSpins = coinTurbo ? 720 : 1080;
+    const currentMod = ((coinSpinAngle % 360) + 360) % 360;
+    const targetMod = landedSide === 'Crown' ? 0 : 180;
+    const deltaMod = (targetMod - currentMod + 360) % 360;
+    const nextAngle = coinSpinAngle + fullSpins + deltaMod;
     setCoinSpinAngle(nextAngle);
 
+    const flipDuration = coinTurbo ? 240 : 480;
     const tid = window.setTimeout(() => {
-      const won = landedSide === coinPick;
+      const won = landedSide === pickedSide;
       setCoinFlipping(false);
       setCoinResult({ side: landedSide, won });
+      setCoinStreak((prev) => (won ? prev + 1 : 0));
+      setCoinHistory((prev) => [{ side: landedSide, won }, ...prev].slice(0, 12));
       void settleInstantBetRef.current(
-        `Picked ${coinPick}`,
-        betAmount,
+        `Picked ${pickedSide}`,
+        betSnap,
         won,
         won ? 1.94 : 0,
         `Coin landed on ${landedSide}`,
         won ? 1.94 : 0
       );
-    }, 750);
+    }, flipDuration);
     miniTimersRef.current.push(tid);
   };
 
@@ -2264,106 +2273,213 @@ export function MiniGames({
           )}
 
           {/* ================================================= */}
-          {/* COIN FLIP (Unified Provably-Fair Emerald Theme)   */}
+          {/* COIN FLIP (Fast 3D Two-Sided Orange-Slate Arena)  */}
           {/* ================================================= */}
           {gameId === 'coinflip' && (
-            <div className="rounded-2xl overflow-hidden bg-gradient-to-b from-[#064E3B] via-[#065F46] to-[#022C22] border border-emerald-400/30 p-4 sm:p-5 space-y-4 text-white shadow-xl">
+            <div className="rounded-2xl overflow-hidden bg-gradient-to-b from-[#1A0D07] via-[#261209] to-[#120804] border border-orange-400/35 p-4 sm:p-5 space-y-4 text-white shadow-2xl">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="px-3.5 py-1 rounded-full bg-emerald-600 border border-emerald-300/30 text-sm font-black tracking-wide">
+                  <span className="px-3.5 py-1 rounded-full bg-gradient-to-r from-[#EA580C] to-[#C2410C] border border-orange-300/35 text-sm font-black tracking-wide shadow">
                     COIN FLIP
                   </span>
                   <button
                     type="button"
+                    onClick={() => setCoinTurbo((v) => !v)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer border transition-colors ${
+                      coinTurbo
+                        ? 'bg-amber-400 text-slate-950 border-amber-200 shadow'
+                        : 'bg-[#2C140A] text-orange-200 border-orange-300/30 hover:border-amber-300'
+                    }`}
+                  >
+                    <Zap className="w-3 h-3" />
+                    {coinTurbo ? 'Turbo ON' : 'Turbo'}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setShowHelpModal((v) => !v)}
-                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-amber-200 text-[11px] font-bold cursor-pointer"
                   >
                     <HelpCircle className="w-3.5 h-3.5" />
-                    How to Play?
+                    Rules
                   </button>
                 </div>
-                <span className="font-mono font-bold text-xs tabular-nums text-amber-300">
-                  Payout: 1.94x · Win: ₹{(betAmount * 1.94).toFixed(2)}
-                </span>
+                <div className="flex items-center gap-3 text-xs font-mono tabular-nums">
+                  {coinStreak > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold">
+                      {coinStreak}W Streak
+                    </span>
+                  )}
+                  <span className="font-bold text-amber-300">
+                    1.94x · Win ₹{(betAmount * 1.94).toFixed(2)}
+                  </span>
+                </div>
               </div>
 
               {showHelpModal && (
-                <div className="p-3 rounded-xl bg-[#022C22] border border-emerald-300/25 text-xs text-emerald-100 leading-relaxed">
-                  Choose <strong>Crown (Heads)</strong> or <strong>Star (Tails)</strong>, pick your bet amount below, and click <strong>FLIP COIN</strong> for a 1.94x instant win!
+                <div className="p-3 rounded-xl bg-[#140803] border border-orange-300/25 text-xs text-orange-100 leading-relaxed">
+                  Pick <strong>Crown (Heads)</strong> or <strong>Star (Tails)</strong>, enter any stake from ₹10+, and tap <strong>FLIP</strong> for an instant <strong>1.94x</strong> payout. Enable <strong>Turbo</strong> for rapid 240ms flips!
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#022C22]/80 border border-emerald-300/20 text-[11px]">
-                <span className="text-emerald-200 truncate font-mono">
-                  Encrypted Result: <span className="text-white">{pfHash.slice(0, 26)}...</span>
+              {/* Recent Flips History Strip */}
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#140803]/90 border border-orange-300/20">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-orange-200/80 shrink-0">
+                  Recent
                 </span>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyHash()}
-                    className="w-6 h-6 rounded-md bg-emerald-700 border border-emerald-300/30 flex items-center justify-center cursor-pointer"
-                  >
-                    {copiedHash ? <Check className="w-3 h-3 text-amber-300" /> : <Copy className="w-3 h-3" />}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPfHash(generateHashHex(gameId))}
-                    className="w-6 h-6 rounded-md bg-emerald-700 border border-emerald-300/30 flex items-center justify-center cursor-pointer"
-                  >
-                    <RefreshCw className="w-3 h-3" />
-                  </button>
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  {coinHistory.length === 0 ? (
+                    <span className="text-[11px] text-orange-200/50 font-mono">Flip to start streak</span>
+                  ) : (
+                    coinHistory.map((item, idx) => (
+                      <span
+                        key={idx}
+                        className={`w-6 h-6 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 border ${
+                          item.side === 'Crown'
+                            ? 'bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 border-amber-200'
+                            : 'bg-gradient-to-br from-orange-500 to-orange-700 text-white border-orange-300'
+                        } ${item.won ? 'ring-1 ring-emerald-400' : 'opacity-75'}`}
+                        title={`${item.side} (${item.won ? 'Win' : 'Miss'})`}
+                      >
+                        {item.side === 'Crown' ? 'H' : 'T'}
+                      </span>
+                    ))
+                  )}
                 </div>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyHash()}
+                  className="text-[10px] font-mono text-orange-200 hover:text-white inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                  title="Copy provably-fair hash"
+                >
+                  {copiedHash ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                  Hash
+                </button>
               </div>
 
-              <div className="bg-[#022C22] border border-emerald-400/20 rounded-2xl p-6 flex flex-col items-center justify-center space-y-5">
-                <div
-                  className="w-32 h-32 rounded-full border-4 border-amber-300 bg-gradient-to-br from-amber-200 via-amber-500 to-amber-700 flex flex-col items-center justify-center text-slate-950 shadow-[0_14px_35px_rgba(245,158,11,0.45)]"
-                  style={{
-                    transform: `rotateY(${coinSpinAngle}deg)`,
-                    transition: 'transform 750ms cubic-bezier(0.16, 1, 0.3, 1)',
-                  }}
-                >
-                  {(coinResult?.side || coinPick) === 'Crown' ? (
-                    <Crown className="w-12 h-12" />
-                  ) : (
-                    <Star className="w-12 h-12" />
-                  )}
-                  <span className="text-xs font-black uppercase mt-1">
-                    {coinFlipping ? 'FLIP' : coinResult?.side || coinPick}
-                  </span>
+              {/* 3D Two-Sided Coin Stage */}
+              <div
+                className={`relative rounded-2xl p-6 flex flex-col items-center justify-center space-y-5 border transition-colors duration-200 overflow-hidden ${
+                  !coinFlipping && coinResult?.won === true
+                    ? 'bg-[radial-gradient(circle_at_50%_40%,rgba(16,185,129,0.28)_0%,rgba(15,8,4,0.96)_72%)] border-emerald-400/50'
+                    : !coinFlipping && coinResult?.won === false
+                    ? 'bg-[radial-gradient(circle_at_50%_40%,rgba(244,63,94,0.25)_0%,rgba(15,8,4,0.96)_72%)] border-rose-400/45'
+                    : 'bg-[radial-gradient(circle_at_50%_40%,rgba(234,88,12,0.26)_0%,rgba(15,8,4,0.96)_72%)] border-orange-400/25'
+                }`}
+              >
+                <div className="flex flex-col items-center gap-3">
+                  <div
+                    className="relative w-32 h-32 sm:w-36 sm:h-36"
+                    style={{ perspective: '900px' }}
+                  >
+                    <div
+                      className="w-full h-full relative"
+                      style={{
+                        transformStyle: 'preserve-3d',
+                        transform: `translateY(${coinFlipping ? '-18px' : '0px'}) rotateY(${coinSpinAngle}deg) scale(${coinFlipping ? 1.08 : 1})`,
+                        transition: `transform ${coinTurbo ? 240 : 480}ms cubic-bezier(0.22, 1, 0.36, 1)`,
+                      }}
+                    >
+                      {/* Front Face: CROWN (HEADS) */}
+                      <div
+                        className="absolute inset-0 rounded-full border-[5px] border-amber-200 bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 flex flex-col items-center justify-center text-slate-950 shadow-[inset_0_2px_10px_rgba(255,255,255,0.65),0_12px_30px_rgba(245,158,11,0.45)]"
+                        style={{ backfaceVisibility: 'hidden' }}
+                      >
+                        <div className="w-[82%] h-[82%] rounded-full border-2 border-dashed border-amber-800/40 flex flex-col items-center justify-center gap-0.5">
+                          <Crown className="w-11 h-11 drop-shadow-xs" />
+                          <span className="text-[11px] font-black tracking-widest uppercase">CROWN</span>
+                          <span className="text-[9px] font-bold opacity-75 tracking-wider">HEADS</span>
+                        </div>
+                      </div>
+
+                      {/* Back Face: STAR (TAILS) */}
+                      <div
+                        className="absolute inset-0 rounded-full border-[5px] border-orange-200 bg-gradient-to-br from-orange-400 via-[#EA580C] to-[#9A3412] flex flex-col items-center justify-center text-white shadow-[inset_0_2px_10px_rgba(255,255,255,0.35),0_12px_30px_rgba(234,88,12,0.5)]"
+                        style={{
+                          backfaceVisibility: 'hidden',
+                          transform: 'rotateY(180deg)',
+                        }}
+                      >
+                        <div className="w-[82%] h-[82%] rounded-full border-2 border-dashed border-white/35 flex flex-col items-center justify-center gap-0.5">
+                          <Star className="w-11 h-11 fill-amber-200 text-amber-200 drop-shadow-xs" />
+                          <span className="text-[11px] font-black tracking-widest uppercase">STAR</span>
+                          <span className="text-[9px] font-bold text-orange-100 tracking-wider">TAILS</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Dynamic floor shadow */}
+                  <div
+                    className="h-3 rounded-full bg-black/55 blur-md transition-all"
+                    style={{
+                      width: coinFlipping ? '72px' : '112px',
+                      opacity: coinFlipping ? 0.45 : 0.75,
+                      transitionDuration: `${coinTurbo ? 240 : 480}ms`,
+                    }}
+                  />
+
+                  {/* Crisp instant result label */}
+                  <div className="h-5 flex items-center justify-center">
+                    {coinFlipping ? (
+                      <span className="text-xs font-mono font-bold text-amber-200 tracking-wider">
+                        {coinTurbo ? 'TURBO FLIP...' : 'SPINNING...'}
+                      </span>
+                    ) : coinResult ? (
+                      <span
+                        className={`text-xs font-mono font-black tracking-wide ${
+                          coinResult.won ? 'text-emerald-300' : 'text-rose-300'
+                        }`}
+                      >
+                        {coinResult.won
+                          ? `${coinResult.side.toUpperCase()}! +₹${(betAmount * 1.94).toFixed(2)}`
+                          : `${coinResult.side.toUpperCase()} · TRY AGAIN`}
+                      </span>
+                    ) : (
+                      <span className="text-xs font-mono text-orange-200/75">
+                        Selected: {coinPick.toUpperCase()}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
+                {/* Pick buttons */}
                 <div className="grid grid-cols-2 gap-3 w-full max-w-sm">
                   {(
                     [
-                      { id: 'Crown' as const, label: 'Crown (Heads)', Icon: Crown },
-                      { id: 'Star' as const, label: 'Star (Tails)', Icon: Star },
+                      { id: 'Crown' as const, label: 'Crown · Heads', Icon: Crown },
+                      { id: 'Star' as const, label: 'Star · Tails', Icon: Star },
                     ] as const
-                  ).map(({ id, label, Icon }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      disabled={coinFlipping}
-                      onClick={() => setCoinPick(id)}
-                      className={`py-3 px-4 rounded-xl border font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors ${
-                        coinPick === id
-                          ? 'bg-amber-400 text-slate-950 border-white shadow'
-                          : 'bg-[#064E3B] text-white border-emerald-400/30 hover:border-amber-300'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                      <span>{label}</span>
-                    </button>
-                  ))}
+                  ).map(({ id, label, Icon }) => {
+                    const active = coinPick === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        disabled={coinFlipping}
+                        onClick={() => setCoinPick(id)}
+                        className={`py-3 px-4 rounded-xl border font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all ${
+                          active
+                            ? id === 'Crown'
+                              ? 'bg-gradient-to-r from-amber-300 to-amber-500 text-slate-950 border-white shadow-lg scale-[1.02]'
+                              : 'bg-gradient-to-r from-orange-500 to-[#C2410C] text-white border-amber-200 shadow-lg scale-[1.02]'
+                            : 'bg-[#1D0C05] text-orange-100 border-orange-300/25 hover:border-amber-300/60'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4" />
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div className="bg-[#022C22] border border-emerald-300/20 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 bg-[#064E3B] border border-emerald-300/25 rounded-full px-3 py-1">
+              {/* Stake & Fast Flip Controls */}
+              <div className="bg-[#140803] border border-orange-300/20 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 bg-[#2B1209] border border-orange-300/25 rounded-full px-3 py-1">
                   <div className="pr-1">
-                    <div className="text-[9px] text-emerald-200 leading-none">Bet INR</div>
+                    <div className="text-[9px] text-orange-200 leading-none">Bet INR</div>
                     <div className="flex items-center">
-                      <span className="text-[10px] font-bold text-emerald-200 mr-0.5">₹</span>
+                      <span className="text-[10px] font-bold text-orange-200 mr-0.5">₹</span>
                       <input
                         type="number"
                         inputMode="decimal"
@@ -2392,26 +2508,28 @@ export function MiniGames({
                   <button
                     type="button"
                     disabled={coinFlipping}
-                    onClick={() => setBetAmount((v) => Math.max(10, v - 10))}
-                    className="w-7 h-7 rounded-full bg-emerald-700 flex items-center justify-center cursor-pointer"
+                    onClick={() => setBetAmount((v) => Math.max(10, Number((v / 2).toFixed(0))))}
+                    className="px-2 h-7 rounded-full bg-[#4A1C0A] hover:bg-[#5E2510] text-[10px] font-bold cursor-pointer"
+                    title="Half bet"
                   >
-                    <Minus className="w-3.5 h-3.5" />
+                    ½
+                  </button>
+                  <button
+                    type="button"
+                    disabled={coinFlipping}
+                    onClick={() => setBetAmount((v) => Math.min(100000, Math.max(10, v * 2)))}
+                    className="px-2 h-7 rounded-full bg-[#4A1C0A] hover:bg-[#5E2510] text-[10px] font-bold cursor-pointer"
+                    title="Double bet"
+                  >
+                    2×
                   </button>
                   <button
                     type="button"
                     disabled={coinFlipping}
                     onClick={() => setShowCoinPresets((v) => !v)}
-                    className="w-7 h-7 rounded-full bg-emerald-700 flex items-center justify-center cursor-pointer"
+                    className="w-7 h-7 rounded-full bg-[#C2410C] flex items-center justify-center cursor-pointer"
                   >
                     <Coins className="w-3.5 h-3.5 text-amber-300" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={coinFlipping}
-                    onClick={() => setBetAmount((v) => Math.min(100000, (v < 10 ? 0 : v) + 10))}
-                    className="w-7 h-7 rounded-full bg-emerald-700 flex items-center justify-center cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
@@ -2419,28 +2537,30 @@ export function MiniGames({
                   type="button"
                   disabled={coinFlipping || submitting}
                   onClick={playCoinFlipRound}
-                  className="flex-1 sm:flex-none px-10 py-3 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950 font-black text-sm shadow-lg cursor-pointer disabled:opacity-50"
+                  className="flex-1 sm:flex-none px-10 py-3 rounded-full bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 text-slate-950 font-black text-sm shadow-lg cursor-pointer disabled:opacity-60 hover:brightness-105 active:scale-[0.99] transition-all inline-flex items-center justify-center gap-1.5"
                 >
-                  {coinFlipping ? 'FLIPPING...' : `FLIP COIN (₹${betAmount})`}
+                  {coinTurbo && <Zap className="w-4 h-4" />}
+                  {coinFlipping ? 'FLIPPING...' : `FLIP ₹${betAmount || 10}`}
                 </button>
               </div>
 
-              {!coinFlipping && (
-                <div className="flex flex-wrap gap-1.5">
-                  {[10, 30, 50, 100, 300, 500, 1000].map((amt) => (
-                    <button
-                      key={amt}
-                      type="button"
-                      onClick={() => setBetAmount(amt)}
-                      className={`px-3 py-1 rounded-full font-mono text-xs font-bold cursor-pointer ${
-                        betAmount === amt ? 'bg-amber-400 text-slate-950' : 'bg-[#022C22] text-emerald-100 border border-emerald-300/25'
-                      }`}
-                    >
-                      ₹{amt}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <div className="flex flex-wrap gap-1.5">
+                {[10, 30, 50, 100, 300, 500, 1000].map((amt) => (
+                  <button
+                    key={amt}
+                    type="button"
+                    disabled={coinFlipping}
+                    onClick={() => setBetAmount(amt)}
+                    className={`px-3 py-1 rounded-full font-mono text-xs font-bold cursor-pointer transition-colors ${
+                      betAmount === amt
+                        ? 'bg-amber-400 text-slate-950 shadow'
+                        : 'bg-[#140803] text-orange-100 border border-orange-300/25 hover:border-amber-300/60'
+                    }`}
+                  >
+                    ₹{amt}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 

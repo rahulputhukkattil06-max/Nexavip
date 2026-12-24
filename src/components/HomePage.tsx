@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
@@ -31,13 +31,16 @@ const MiniGames = lazy(() =>
 const ArcadeSuiteGames = lazy(() =>
   import('./games/ArcadeSuiteGames').then((m) => ({ default: m.ArcadeSuiteGames }))
 );
+const ScriptCasinoLobby = lazy(() =>
+  import('./games/ScriptCasinoLobby').then((m) => ({ default: m.ScriptCasinoLobby }))
+);
 
 export type ActiveHomeGame =
   | { kind: 'lottery'; id: PredictionGameId }
   | { kind: 'mini'; id: MiniGameId; keralaDraw?: string }
   | null;
 
-type LobbyCategory = 'popular' | 'lottery' | 'kerala' | 'minigames';
+type LobbyCategory = 'popular' | 'casino' | 'lottery' | 'kerala' | 'minigames';
 
 interface HomePageProps {
   user: UserProfile;
@@ -421,6 +424,51 @@ export function HomePage({
 }: HomePageProps) {
   const [category, setCategory] = useState<LobbyCategory>('popular');
   const [refreshing, setRefreshing] = useState(false);
+  const [liveRankings, setLiveRankings] = useState(() => [
+    { id: '841029', name: 'Aarav***841', amount: 48920, delta: 420 },
+    { id: '217643', name: 'Vikram***217', amount: 36450, delta: 180 },
+    { id: '690315', name: 'Priya***690', amount: 29180, delta: -120 },
+    { id: '504882', name: 'Rohan***504', amount: 21740, delta: 260 },
+    { id: '112947', name: 'Karthik***112', amount: 17290, delta: -85 },
+    { id: '734521', name: 'Anjali***734', amount: 14860, delta: 310 },
+    { id: '928164', name: 'Dev***928', amount: 12430, delta: 145 },
+  ]);
+
+  const [recentWinsTicker, setRecentWinsTicker] = useState(() => [
+    { name: 'Aarav***782', game: 'WinGo 30S', amount: 1960 },
+    { name: 'Sneha***419', game: 'Aviator', amount: 4250 },
+    { name: 'Rohan***903', game: 'K3 Lottery', amount: 2880 },
+    { name: 'Vikram***154', game: 'Mines', amount: 3120 },
+    { name: 'Priya***621', game: '5D Lottery', amount: 3400 },
+    { name: 'Karthik***338', game: 'TrxWinGo', amount: 1580 },
+    { name: 'Anjali***547', game: 'Plinko', amount: 2790 },
+    { name: 'Dev***812', game: 'Coin Flip', amount: 2170 },
+    { name: 'Neha***269', game: 'Dice', amount: 1840 },
+    { name: 'Suhani***604', game: 'Limbo', amount: 3650 },
+    { name: 'Rahul***491', game: 'HiLo', amount: 4320 },
+    { name: 'Manoj***715', game: 'WinGo 1Min', amount: 2150 },
+  ]);
+
+  useEffect(() => {
+    const tickerTimer = window.setInterval(() => {
+      setLiveRankings((prev) => {
+        const updated = prev.map((row) => {
+          const swing = Math.round((Math.random() - 0.42) * 1450);
+          const nextAmount = Math.max(8500, row.amount + swing);
+          return { ...row, amount: nextAmount, delta: swing };
+        });
+        return updated.sort((a, b) => b.amount - a.amount);
+      });
+      setRecentWinsTicker((prev) =>
+        prev.map((w) => {
+          const bump = Math.round((Math.random() - 0.35) * 420);
+          return { ...w, amount: Math.max(300, w.amount + bump) };
+        })
+      );
+    }, 2800);
+    return () => window.clearInterval(tickerTimer);
+  }, []);
+
   const t = getCopy(language).home;
 
   const handleRefresh = async () => {
@@ -487,22 +535,13 @@ export function HomePage({
 
   const showAll = category === 'popular';
 
-  const recentWinsTicker = [
-    { name: 'Mem***782', game: 'WinGo 30S', amount: '₹1,960.00' },
-    { name: 'Mem***419', game: 'Aviator', amount: '₹4,250.00' },
-    { name: 'Mem***903', game: 'K3 Lottery', amount: '₹880.00' },
-    { name: 'Mem***154', game: 'Mines', amount: '₹3,120.00' },
-    { name: 'Mem***621', game: '5D Lottery', amount: '₹2,400.00' },
-    { name: 'Mem***338', game: 'Kerala Draw', amount: '₹5,000.00' },
-  ];
-
-  const leaderboard = [
-    { rank: 1, name: 'Mem***841', amount: '₹48,920.00' },
-    { rank: 2, name: 'Mem***217', amount: '₹36,450.00' },
-    { rank: 3, name: 'Mem***690', amount: '₹29,180.00' },
-    { rank: 4, name: 'Mem***504', amount: '₹18,740.00' },
-    { rank: 5, name: 'Mem***112', amount: '₹14,290.00' },
-  ];
+  const leaderboard = liveRankings.slice(0, 5).map((row, idx) => ({
+    rank: idx + 1,
+    id: row.id,
+    name: row.name,
+    delta: row.delta,
+    amount: `₹${row.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+  }));
 
   const resolvedOfficialUrl =
     officialChannelUrl && officialChannelUrl.startsWith('http')
@@ -690,7 +729,9 @@ export function HomePage({
               >
                 <span className="font-mono font-bold text-slate-700">{w.name}</span>
                 <span className="text-slate-500">{w.game}</span>
-                <span className="font-mono font-extrabold text-emerald-700">{w.amount}</span>
+                <span className="font-mono font-extrabold text-emerald-700 tabular-nums">
+                  ₹{w.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
               </div>
             ))}
           </div>
@@ -702,6 +743,7 @@ export function HomePage({
         {(
           [
             { id: 'popular', label: 'Popular' },
+            { id: 'casino', label: 'Casino' },
             { id: 'lottery', label: 'Lottery' },
             { id: 'kerala', label: 'Kerala' },
             { id: 'minigames', label: 'Mini Games' },
@@ -760,6 +802,17 @@ export function HomePage({
             ))}
           </div>
         </section>
+      )}
+
+      {/* CASINO (Script.Casino Games API Only — No Slots) */}
+      {(showAll || category === 'casino') && (
+        <Suspense fallback={<div className="py-10 text-center text-xs text-slate-500">Loading casino...</div>}>
+          <ScriptCasinoLobby
+            user={user}
+            phoneToken={phoneToken}
+            onSyncAccount={onSyncAccount}
+          />
+        </Suspense>
       )}
 
       {/* TWIN PROMO CARDS (Invite & Earn + Deposit Wheel) */}
@@ -938,57 +991,77 @@ export function HomePage({
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3 items-end pt-2">
             {/* #2 */}
-            <div className="rounded-2xl bg-gradient-to-b from-slate-100 to-white border border-slate-200 p-3 text-center space-y-1">
+            <div className="rounded-2xl bg-gradient-to-b from-slate-100 to-white border border-slate-200 p-3 text-center space-y-0.5">
               <div className="w-8 h-8 rounded-full bg-slate-300 text-slate-900 font-black text-xs mx-auto flex items-center justify-center">
                 2
               </div>
-              <div className="text-[11px] font-mono font-bold text-slate-700 truncate">
+              <div className="text-[11px] font-bold text-slate-800 truncate">
                 {leaderboard[1].name}
               </div>
-              <div className="text-xs font-mono font-extrabold text-[#C2410C] truncate">
+              <div className="text-[9px] font-mono text-slate-400">ID {leaderboard[1].id}</div>
+              <div className="text-xs font-mono font-extrabold text-[#C2410C] truncate tabular-nums">
                 {leaderboard[1].amount}
+              </div>
+              <div className={`text-[9px] font-mono font-bold ${leaderboard[1].delta >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
+                {leaderboard[1].delta >= 0 ? `+₹${leaderboard[1].delta}` : `-₹${Math.abs(leaderboard[1].delta)}`}
               </div>
             </div>
 
             {/* #1 */}
-            <div className="rounded-2xl bg-gradient-to-b from-[#FFEDD5] to-[#FFF7ED] border-2 border-[#F59E0B] p-3.5 text-center space-y-1.5 shadow-md -mt-2">
+            <div className="rounded-2xl bg-gradient-to-b from-[#FFEDD5] to-[#FFF7ED] border-2 border-[#F59E0B] p-3.5 text-center space-y-1 shadow-md -mt-2">
               <div className="w-10 h-10 rounded-full bg-gradient-to-b from-amber-300 to-orange-500 text-white font-black text-sm mx-auto flex items-center justify-center shadow">
                 <Crown className="w-5 h-5" />
               </div>
-              <div className="text-xs font-mono font-extrabold text-[#1C1917] truncate">
+              <div className="text-xs font-extrabold text-[#1C1917] truncate">
                 {leaderboard[0].name}
               </div>
-              <div className="text-sm font-mono font-black text-[#EA580C] truncate">
+              <div className="text-[9px] font-mono text-orange-700/70">ID {leaderboard[0].id}</div>
+              <div className="text-sm font-mono font-black text-[#EA580C] truncate tabular-nums">
                 {leaderboard[0].amount}
+              </div>
+              <div className={`text-[10px] font-mono font-bold ${leaderboard[0].delta >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
+                {leaderboard[0].delta >= 0 ? `+₹${leaderboard[0].delta}` : `-₹${Math.abs(leaderboard[0].delta)}`}
               </div>
             </div>
 
             {/* #3 */}
-            <div className="rounded-2xl bg-gradient-to-b from-orange-100/70 to-white border border-orange-200 p-3 text-center space-y-1">
+            <div className="rounded-2xl bg-gradient-to-b from-orange-100/70 to-white border border-orange-200 p-3 text-center space-y-0.5">
               <div className="w-8 h-8 rounded-full bg-amber-600 text-white font-black text-xs mx-auto flex items-center justify-center">
                 3
               </div>
-              <div className="text-[11px] font-mono font-bold text-slate-700 truncate">
+              <div className="text-[11px] font-bold text-slate-800 truncate">
                 {leaderboard[2].name}
               </div>
-              <div className="text-xs font-mono font-extrabold text-[#C2410C] truncate">
+              <div className="text-[9px] font-mono text-slate-400">ID {leaderboard[2].id}</div>
+              <div className="text-xs font-mono font-extrabold text-[#C2410C] truncate tabular-nums">
                 {leaderboard[2].amount}
+              </div>
+              <div className={`text-[9px] font-mono font-bold ${leaderboard[2].delta >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
+                {leaderboard[2].delta >= 0 ? `+₹${leaderboard[2].delta}` : `-₹${Math.abs(leaderboard[2].delta)}`}
               </div>
             </div>
           </div>
 
           <div className="divide-y divide-orange-100 pt-1">
             {leaderboard.slice(3).map((row) => (
-              <div key={row.rank} className="py-2 flex items-center justify-between text-xs">
+              <div key={row.id} className="py-2 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-3">
                   <span className="w-6 h-6 rounded-full bg-orange-50 text-[#C2410C] font-mono font-bold flex items-center justify-center">
                     {row.rank}
                   </span>
-                  <span className="font-mono font-semibold text-slate-800">{row.name}</span>
+                  <div>
+                    <div className="font-bold text-slate-800">{row.name}</div>
+                    <div className="text-[10px] font-mono text-slate-400">ID {row.id}</div>
+                  </div>
                 </div>
-                <span className="font-mono font-extrabold text-emerald-700 tabular-nums">
-                  {row.amount}
-                </span>
+                <div className="text-right">
+                  <div className="font-mono font-extrabold text-emerald-700 tabular-nums">
+                    {row.amount}
+                  </div>
+                  <div className={`text-[10px] font-mono font-bold ${row.delta >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
+                    {row.delta >= 0 ? `+₹${row.delta}` : `-₹${Math.abs(row.delta)}`}
+                  </div>
+                </div>
               </div>
             ))}
           </div>

@@ -99,6 +99,7 @@ interface StoredDeposit {
   amount: number;
   bonusAmount: number;
   bonusClaimRequested?: boolean;
+  bonusOptOut?: boolean;
   totalCredited: number;
   referenceId: string;
   status: 'Completed' | 'Pending' | 'Rejected' | 'Cancelled';
@@ -327,6 +328,35 @@ interface StoredPaymentProof {
   createdAtMs: number;
 }
 
+interface StoredCasinoSession {
+  sessionId: string;
+  userId: string;
+  gameUuid: string;
+  currency: string;
+  device: 'desktop' | 'mobile';
+  launchUrl?: string;
+  closed?: boolean;
+  createdAtMs: number;
+}
+
+interface StoredCasinoTx {
+  transactionId: string;
+  localTxId: string;
+  sessionId?: string;
+  roundId?: string;
+  gameUuid?: string;
+  userId: string;
+  action: 'bet' | 'win' | 'refund' | 'rollback';
+  txType?: string;
+  debitAmount: number;
+  creditAmount: number;
+  refundAmount: number;
+  betTransactionId?: string;
+  rollbackTransactions?: string[];
+  rolledBack: boolean;
+  createdAtMs: number;
+}
+
 interface StoreState {
   users: Record<string, StoredPhoneUser>;
   phoneIndex: Record<string, string>;
@@ -345,6 +375,8 @@ interface StoreState {
   deletedUserUids?: string[];
   sessionSecret?: string;
   adminCreds?: CredentialHash | null;
+  casinoSessions?: Record<string, StoredCasinoSession>;
+  casinoTxLog?: Record<string, StoredCasinoTx>;
 }
 
 const RETENTION_365D_MS = 365 * 24 * 60 * 60 * 1000;
@@ -547,7 +579,8 @@ function creditApprovedDeposit(
   const now = Date.now();
   ensureUserDailyStats(user, now);
 
-  const actualBonus = computeDepositBonus(dep.amount);
+  const actualBonus = dep.bonusOptOut ? 0 : computeDepositBonus(dep.amount);
+  const wagerAdded = Number((dep.amount + actualBonus).toFixed(2));
 
   dep.bonusAmount = actualBonus;
   dep.totalCredited = Number((dep.amount + actualBonus).toFixed(2));
@@ -557,13 +590,19 @@ function creditApprovedDeposit(
 
   user.firstDepositBonusClaimed = true;
   user.balance = Number((user.balance + dep.totalCredited).toFixed(2));
+  user.wagerRequired = Number(((user.wagerRequired || 0) + wagerAdded).toFixed(2));
   user.balanceUpdatedAtMs = now;
   user.adminUpdatedAtMs = now;
   user.totalApprovedDeposits = Number(((user.totalApprovedDeposits || 0) + dep.amount).toFixed(2));
   user.dailyDepositAmount = Number(((user.dailyDepositAmount || 0) + dep.amount).toFixed(2));
   user.weeklyDepositAmount = Number(((user.weeklyDepositAmount || 0) + dep.amount).toFixed(2));
 
-  if (user.referredBy && store.users[user.referredBy] && !user.qualifiedForInviterBonus && dep.amount >= 300) {
+  if (
+    user.referredBy &&
+    store.users[user.referredBy] &&
+    !user.qualifiedForInviterBonus &&
+    (user.totalApprovedDeposits || 0) >= 100
+  ) {
     user.qualifiedForInviterBonus = true;
     const inviter = normalizeUserRecord(store.users[user.referredBy], store.users);
     inviter.qualifyingInviteDepositsCount = (inviter.qualifyingInviteDepositsCount || 0) + 1;
@@ -1049,6 +1088,8 @@ function loadStore(): StoreState {
           : [],
         sessionSecret: typeof parsed.sessionSecret === 'string' && parsed.sessionSecret ? parsed.sessionSecret : undefined,
         adminCreds: parsed.adminCreds || null,
+        casinoSessions: parsed.casinoSessions && typeof parsed.casinoSessions === 'object' ? parsed.casinoSessions : {},
+        casinoTxLog: parsed.casinoTxLog && typeof parsed.casinoTxLog === 'object' ? parsed.casinoTxLog : {},
       };
     } catch {
       // Fallback to clean store
@@ -1072,6 +1113,8 @@ function loadStore(): StoreState {
     deletedUserUids: [],
     sessionSecret: crypto.randomBytes(32).toString('hex'),
     adminCreds: null,
+    casinoSessions: {},
+    casinoTxLog: {},
   };
 }
 
@@ -2036,6 +2079,15 @@ async function startServer() {
       },
     })
   );
+  app.use(
+    express.urlencoded({
+      extended: true,
+      limit: '1mb',
+      verify: (req, _res, buf) => {
+        (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
+      },
+    })
+  );
 
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -2675,7 +2727,33 @@ async function startServer() {
       ...t,
       createdAt: { toDate: undefined, ms: t.createdAtMs },
     }));
-    const refs = store.referrals[uid] || [];
+    const rawRefs = store.referrals[uid] || [];
+    const refs = rawRefs.map((r) => {
+      const subUser = store.users[r.uid];
+      if (!subUser) return r;
+      normalizeUserRecord(subUser, store.users);
+      syncValidSubordinateQualification(subUser);
+      return {
+        ...r,
+        uidNumber: subUser.uidNumber,
+        fullName: r.fullName || `${subUser.fullName} (UID ${subUser.uidNumber})`,
+        totalApprovedDeposits: Number(subUser.totalApprovedDeposits || 0),
+        totalWagered: Number(subUser.totalWagered || 0),
+        qualifiedValidSubordinate: Boolean(subUser.qualifiedValidSubordinate),
+        vipLevel: Number(subUser.vipLevel || 0),
+      };
+    });
+    // Reconcile inviter referral counts from live referred members
+    const liveReferred = Object.values(store.users).filter((u) => u.referredBy === uid);
+    if (liveReferred.length > 0) {
+      userObj.referralCount = Math.max(userObj.referralCount || 0, liveReferred.length);
+      userObj.qualifyingInviteDepositsCount = liveReferred.filter(
+        (u) => (u.totalApprovedDeposits || 0) >= 100
+      ).length;
+      userObj.validSubordinatesCount = liveReferred.filter(
+        (u) => (u.totalApprovedDeposits || 0) >= 100 && (u.totalWagered || 0) >= 200
+      ).length;
+    }
     const beneficiaries = store.beneficiaries[uid] || [];
     const gameBets = store.gameBets[uid] || [];
     return res.json({
@@ -3935,12 +4013,13 @@ async function startServer() {
     syncTimeouts();
     normalizeUserRecord(user, store.users);
 
-    const { method, channel, amount, referenceId, bonusClaimRequested } = req.body as {
+    const { method, channel, amount, referenceId, bonusOptOut } = req.body as {
       method?: string;
       channel?: string;
       amount?: number;
       referenceId?: string;
       bonusClaimRequested?: boolean;
+      bonusOptOut?: boolean;
     };
 
     if (method !== 'UPI' && method !== 'CRYPTO') {
@@ -3960,7 +4039,8 @@ async function startServer() {
       return res.status(400).json({ error: 'Enter a valid Tron TRC20 transaction hash (min 10 chars).' });
     }
 
-    const bonusAmount = computeDepositBonus(numAmount);
+    const optedOut = Boolean(bonusOptOut);
+    const bonusAmount = optedOut ? 0 : computeDepositBonus(numAmount);
     const totalCredited = Number((numAmount + bonusAmount).toFixed(2));
     const now = Date.now();
     const depId = `dep_${now}_${Math.random().toString(36).slice(2, 7)}`;
@@ -3973,6 +4053,7 @@ async function startServer() {
       amount: numAmount,
       bonusAmount,
       bonusClaimRequested: false,
+      bonusOptOut: optedOut,
       totalCredited,
       referenceId: cleanRef,
       status: 'Pending',
@@ -3987,7 +4068,7 @@ async function startServer() {
       amount: totalCredited,
       status: 'Pending',
       description: `${method} (${dep.channel}) ₹${numAmount}${
-        bonusAmount > 0 ? ` + ₹${bonusAmount} Deposit Bonus` : ''
+        bonusAmount > 0 ? ` + ₹${bonusAmount} Deposit Bonus` : optedOut ? ' (No Bonus)' : ''
       } — Pending`,
       walletAddress: cleanRef,
       txHash: cleanRef,
@@ -4023,9 +4104,10 @@ async function startServer() {
     syncTimeouts();
     normalizeUserRecord(user, store.users);
 
-    const { amount } = req.body as {
+    const { amount, bonusOptOut } = req.body as {
       amount?: number;
       bonusClaimRequested?: boolean;
+      bonusOptOut?: boolean;
     };
 
     const numAmount = Number(amount);
@@ -4033,6 +4115,7 @@ async function startServer() {
       return res.status(400).json({ error: 'Deposit amount must be between ₹100 and ₹50,000.' });
     }
 
+    const optedOut = Boolean(bonusOptOut);
     const now = Date.now();
     const depId = `dep_${now}_${Math.random().toString(36).slice(2, 7)}`;
     const amountPaise = Math.round(numAmount * 100);
@@ -4055,6 +4138,7 @@ async function startServer() {
             uidNumber: user.uidNumber,
             mobile: user.mobile,
             bonusClaimRequested: '0',
+            bonusOptOut: optedOut ? '1' : '0',
           },
         }),
       });
@@ -4070,7 +4154,7 @@ async function startServer() {
         });
       }
 
-      const bonusAmount = computeDepositBonus(numAmount);
+      const bonusAmount = optedOut ? 0 : computeDepositBonus(numAmount);
       const totalCredited = Number((numAmount + bonusAmount).toFixed(2));
 
       const dep: StoredDeposit = {
@@ -4081,6 +4165,7 @@ async function startServer() {
         amount: numAmount,
         bonusAmount,
         bonusClaimRequested: false,
+        bonusOptOut: optedOut,
         totalCredited,
         referenceId: orderData.id,
         razorpayOrderId: orderData.id,
@@ -4096,7 +4181,7 @@ async function startServer() {
         amount: totalCredited,
         status: 'Pending',
         description: `UPI (Razorpay Auto UPI) ₹${numAmount}${
-          bonusAmount > 0 ? ` + ₹${bonusAmount} Deposit Bonus` : ''
+          bonusAmount > 0 ? ` + ₹${bonusAmount} Deposit Bonus` : optedOut ? ' (No Bonus)' : ''
         } — Pending`,
         walletAddress: orderData.id,
         txHash: orderData.id,
@@ -4801,6 +4886,1394 @@ async function startServer() {
   // ==========================================
   // 24H PERIOD GAMES, SETTLEMENT & VIP EXP
   // ==========================================
+
+  // =========================================================================
+  // SCRIPT.CASINO GAMES API (Version 2026-06-09)
+  // Base URL: https://p1.api-casino-g1.xyz
+  // Auth: HMAC-SHA1 (X-Merchant-Id, X-Timestamp, X-Nonce, X-Sign;
+  //       X-Api-Version is excluded from signature calculation)
+  // =========================================================================
+  const SCRIPT_CASINO_DEFAULT_URL = 'https://p1.api-casino-g1.xyz';
+  const SCRIPT_CASINO_ALLOWED_VERSIONS = new Set(['2026-06-09', '2026-03-01']);
+  const SCRIPT_CASINO_ID_RE = /^[a-zA-Z0-9._:-]{1,128}$/;
+  const SCRIPT_CASINO_CALLBACK_PATHS = [
+    '/callbacks/balance',
+    '/callbacks/bet',
+    '/callbacks/win',
+    '/callbacks/refund',
+    '/callbacks/rollback',
+  ];
+  const SCRIPT_CASINO_CACHE_TTL_MS = 5 * 60 * 1000;
+  const scriptCasinoCatalogCache = new Map<string, { expiresAtMs: number; status: number; data: unknown }>();
+
+  function isSafeExternalHttpsUrl(rawUrl: string): boolean {
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol !== 'https:') return false;
+      const host = parsed.hostname.toLowerCase();
+      if (
+        host === 'localhost' ||
+        host === '127.0.0.1' ||
+        host === '::1' ||
+        host === '0.0.0.0' ||
+        host === '169.254.169.254' ||
+        host.endsWith('.local') ||
+        /^10\./.test(host) ||
+        /^192\.168\./.test(host) ||
+        /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+      ) {
+        return false;
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function getScriptCasinoConfig() {
+    const rawUrl = (process.env.SCRIPT_CASINO_API_URL || SCRIPT_CASINO_DEFAULT_URL).trim().replace(/\/+$/, '');
+    const apiUrl = isSafeExternalHttpsUrl(rawUrl) ? rawUrl : SCRIPT_CASINO_DEFAULT_URL;
+    const rawVersion = (process.env.SCRIPT_CASINO_API_VERSION || '2026-06-09').trim();
+    const apiVersion = SCRIPT_CASINO_ALLOWED_VERSIONS.has(rawVersion) ? rawVersion : '2026-06-09';
+    const merchantId = (process.env.SCRIPT_CASINO_MERCHANT_ID || '').trim();
+    const merchantKey = (process.env.SCRIPT_CASINO_MERCHANT_KEY || '').trim();
+    return {
+      apiUrl,
+      apiVersion,
+      merchantId,
+      merchantKey,
+      configured: Boolean(merchantId && merchantKey && isSafeExternalHttpsUrl(apiUrl)),
+    };
+  }
+
+  function flattenParamsForSign(obj: Record<string, unknown>, prefix = ''): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(obj)) {
+      if (v === undefined || v === null) continue;
+      const key = prefix ? `${prefix}[${k}]` : k;
+      if (Array.isArray(v)) {
+        v.forEach((item, idx) => {
+          if (item !== null && typeof item === 'object') {
+            Object.assign(out, flattenParamsForSign(item as Record<string, unknown>, `${key}[${idx}]`));
+          } else if (item !== undefined && item !== null) {
+            out[`${key}[${idx}]`] = String(item);
+          }
+        });
+      } else if (typeof v === 'object') {
+        Object.assign(out, flattenParamsForSign(v as Record<string, unknown>, key));
+      } else {
+        out[key] = String(v);
+      }
+    }
+    return out;
+  }
+
+  function computeScriptCasinoSign(params: Record<string, unknown>, merchantKey: string): string {
+    const flat = flattenParamsForSign(params);
+    const sortedKeys = Object.keys(flat).sort();
+    const queryString = sortedKeys
+      .map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(flat[k])}`)
+      .join('&');
+    return crypto.createHmac('sha1', merchantKey).update(queryString).digest('hex');
+  }
+
+  function timingSafeEqualStr(a: string, b: string): boolean {
+    const bufA = Buffer.from(a, 'utf8');
+    const bufB = Buffer.from(b, 'utf8');
+    if (bufA.length !== bufB.length) return false;
+    return crypto.timingSafeEqual(bufA, bufB);
+  }
+
+  function sanitizeQueryParams(
+    raw: Record<string, unknown>,
+    allowedKeys: string[]
+  ): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const key of allowedKeys) {
+      const val = raw[key];
+      if (val === undefined || val === null || val === '') continue;
+      const str = String(Array.isArray(val) ? val[0] : val).trim();
+      if (!str) continue;
+      if (key === 'per_page') {
+        const num = Math.max(1, Math.min(100, Math.floor(Number(str) || 50)));
+        out[key] = String(num);
+      } else if (key === 'page') {
+        const num = Math.max(1, Math.floor(Number(str) || 1));
+        out[key] = String(num);
+      } else {
+        out[key] = str.slice(0, 200);
+      }
+    }
+    return out;
+  }
+
+  function ensureCasinoStoreMaps() {
+    if (!store.casinoSessions) store.casinoSessions = {};
+    if (!store.casinoTxLog) store.casinoTxLog = {};
+  }
+
+  async function callScriptCasinoApi(opts: {
+    method: 'GET' | 'POST';
+    path: string;
+    query?: Record<string, string>;
+    body?: Record<string, unknown>;
+    publicRoute?: boolean;
+    cacheTtlMs?: number;
+    requestId?: string;
+  }): Promise<{ ok: boolean; status: number; data: unknown }> {
+    const cfg = getScriptCasinoConfig();
+    if (!opts.publicRoute && !cfg.configured) {
+      return {
+        ok: false,
+        status: 503,
+        data: {
+          ok: false,
+          configured: false,
+          error: 'Script.Casino API credentials (SCRIPT_CASINO_MERCHANT_ID and SCRIPT_CASINO_MERCHANT_KEY) are not configured yet.',
+        },
+      };
+    }
+
+    const qs = new URLSearchParams(opts.query || {}).toString();
+    const fullUrl = `${cfg.apiUrl}${opts.path}${qs ? `?${qs}` : ''}`;
+    if (!isSafeExternalHttpsUrl(fullUrl)) {
+      return { ok: false, status: 400, data: { ok: false, error: 'Blocked unsafe upstream URL.' } };
+    }
+
+    const cacheKey = opts.method === 'GET' && opts.cacheTtlMs ? `${opts.path}?${qs}` : '';
+    if (cacheKey) {
+      const cached = scriptCasinoCatalogCache.get(cacheKey);
+      if (cached && cached.expiresAtMs > Date.now()) {
+        return { ok: cached.status >= 200 && cached.status < 300, status: cached.status, data: cached.data };
+      }
+    }
+
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      'X-Api-Version': cfg.apiVersion,
+    };
+    if (opts.requestId && SCRIPT_CASINO_ID_RE.test(opts.requestId)) {
+      headers['X-Request-Id'] = opts.requestId;
+    }
+
+    let requestBody: string | undefined;
+    if (!opts.publicRoute) {
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const nonce = crypto.randomBytes(16).toString('hex');
+      const authParams: Record<string, string> = {
+        'X-Merchant-Id': cfg.merchantId,
+        'X-Timestamp': timestamp,
+        'X-Nonce': nonce,
+      };
+      // X-Api-Version is intentionally excluded from HMAC-SHA1 sign calculation per OpenAPI spec
+      const signPayload: Record<string, unknown> = {
+        ...(opts.query || {}),
+        ...(opts.body || {}),
+        ...authParams,
+      };
+      const sign = computeScriptCasinoSign(signPayload, cfg.merchantKey);
+      headers['X-Merchant-Id'] = cfg.merchantId;
+      headers['X-Timestamp'] = timestamp;
+      headers['X-Nonce'] = nonce;
+      headers['X-Sign'] = sign;
+    }
+
+    if (opts.method === 'POST') {
+      headers['Content-Type'] = 'application/json';
+      requestBody = JSON.stringify(opts.body || {});
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const upstream = await fetch(fullUrl, {
+        method: opts.method,
+        headers,
+        body: requestBody,
+        signal: controller.signal,
+      });
+      const text = await upstream.text();
+      let parsed: unknown;
+      try {
+        parsed = text ? JSON.parse(text) : {};
+      } catch {
+        parsed = { raw: text.slice(0, 500) };
+      }
+      if (cacheKey && upstream.ok) {
+        scriptCasinoCatalogCache.set(cacheKey, {
+          expiresAtMs: Date.now() + (opts.cacheTtlMs || SCRIPT_CASINO_CACHE_TTL_MS),
+          status: upstream.status,
+          data: parsed,
+        });
+      }
+      return { ok: upstream.ok, status: upstream.status, data: parsed };
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.name === 'AbortError'
+          ? 'Script.Casino API request timed out.'
+          : err instanceof Error
+          ? err.message
+          : 'Unable to reach Script.Casino API.';
+      return { ok: false, status: 502, data: { ok: false, error: msg } };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function extractRequestId(req: express.Request): string | undefined {
+    const val = String(req.headers['x-request-id'] || '').trim();
+    return val && SCRIPT_CASINO_ID_RE.test(val) ? val : undefined;
+  }
+
+  // Public safe status endpoint (never returns secret keys or merchant IDs)
+  app.get('/api/casino/status', (_req, res) => {
+    const cfg = getScriptCasinoConfig();
+    const publicBase = (process.env.CUSTOM_DOMAIN_URL || 'https://maharajgames.online').trim().replace(/\/+$/, '');
+    return res.json({
+      ok: true,
+      provider: 'Script.Casino',
+      configured: cfg.configured,
+      baseUrl: cfg.apiUrl,
+      apiVersion: cfg.apiVersion,
+      supportedVersions: ['2026-06-09', '2026-03-01'],
+      authScheme: 'HMAC-SHA1 (X-Merchant-Id, X-Timestamp, X-Nonce, X-Sign)',
+      callbackBaseUrl: isSafeExternalHttpsUrl(publicBase) ? publicBase : 'https://maharajgames.online',
+      callbackEndpoints: SCRIPT_CASINO_CALLBACK_PATHS,
+    });
+  });
+
+  // Monitoring endpoints (public upstream health checks)
+  const ALLOWED_HEALTH_CHECKS = new Set(['status', 'providers', 'regions', 'uptime']);
+  app.get('/api/casino/health/:check', async (req, res) => {
+    const check = String(req.params.check || '').trim().toLowerCase();
+    if (!ALLOWED_HEALTH_CHECKS.has(check)) {
+      return res.status(404).json({ ok: false, error: 'Unknown health check.' });
+    }
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: `/health/${check}`,
+      publicRoute: true,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  // Catalog endpoints (cached locally for 5 min as recommended by Script.Casino spec)
+  app.get('/api/casino/catalog/games', async (req, res) => {
+    const query = sanitizeQueryParams(req.query as Record<string, unknown>, ['expand', 'page', 'per_page']);
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: '/catalog/games',
+      query,
+      cacheTtlMs: SCRIPT_CASINO_CACHE_TTL_MS,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/catalog/games/featured', async (req, res) => {
+    const query = sanitizeQueryParams(req.query as Record<string, unknown>, ['page', 'per_page']);
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: '/catalog/games/featured',
+      query,
+      cacheTtlMs: SCRIPT_CASINO_CACHE_TTL_MS,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/catalog/games/recent', async (req, res) => {
+    const query = sanitizeQueryParams(req.query as Record<string, unknown>, ['page', 'per_page']);
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: '/catalog/games/recent',
+      query,
+      cacheTtlMs: SCRIPT_CASINO_CACHE_TTL_MS,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/catalog/games/:uuid', async (req, res) => {
+    const uuid = String(req.params.uuid || '').trim();
+    if (!SCRIPT_CASINO_ID_RE.test(uuid)) {
+      return res.status(400).json({ ok: false, error: 'Invalid game UUID.' });
+    }
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: `/catalog/games/${encodeURIComponent(uuid)}`,
+      cacheTtlMs: SCRIPT_CASINO_CACHE_TTL_MS,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/catalog/categories', async (req, res) => {
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: '/catalog/categories',
+      cacheTtlMs: SCRIPT_CASINO_CACHE_TTL_MS,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/catalog/tags', async (req, res) => {
+    const query = sanitizeQueryParams(req.query as Record<string, unknown>, ['page', 'per_page']);
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: '/catalog/tags',
+      query,
+      cacheTtlMs: SCRIPT_CASINO_CACHE_TTL_MS,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/catalog/providers', async (req, res) => {
+    const query = sanitizeQueryParams(req.query as Record<string, unknown>, ['page', 'per_page']);
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: '/catalog/providers',
+      query,
+      cacheTtlMs: SCRIPT_CASINO_CACHE_TTL_MS,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/catalog/providers/:id', async (req, res) => {
+    const id = String(req.params.id || '').trim();
+    if (!SCRIPT_CASINO_ID_RE.test(id)) {
+      return res.status(400).json({ ok: false, error: 'Invalid provider ID.' });
+    }
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: `/catalog/providers/${encodeURIComponent(id)}`,
+      cacheTtlMs: SCRIPT_CASINO_CACHE_TTL_MS,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/catalog/providers/:id/games', async (req, res) => {
+    const id = String(req.params.id || '').trim();
+    if (!SCRIPT_CASINO_ID_RE.test(id)) {
+      return res.status(400).json({ ok: false, error: 'Invalid provider ID.' });
+    }
+    const query = sanitizeQueryParams(req.query as Record<string, unknown>, ['page', 'per_page']);
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: `/catalog/providers/${encodeURIComponent(id)}/games`,
+      query,
+      cacheTtlMs: SCRIPT_CASINO_CACHE_TTL_MS,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/catalog/providers/:id/stats', async (req, res) => {
+    const id = String(req.params.id || '').trim();
+    if (!SCRIPT_CASINO_ID_RE.test(id)) {
+      return res.status(400).json({ ok: false, error: 'Invalid provider ID.' });
+    }
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: `/catalog/providers/${encodeURIComponent(id)}/stats`,
+      cacheTtlMs: SCRIPT_CASINO_CACHE_TTL_MS,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  // Sessions endpoints
+  app.get('/api/casino/sessions', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ ok: false, error: 'Admin authorization required.' });
+    }
+    const query = sanitizeQueryParams(req.query as Record<string, unknown>, ['page', 'per_page']);
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: '/sessions',
+      query,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/sessions/lobby', async (req, res) => {
+    const uid = verifyUserToken(req.headers.authorization);
+    if (!uid || !store.users[uid]) {
+      return res.status(401).json({ ok: false, error: 'Please sign in with your mobile account.' });
+    }
+    const gameUuid = String(req.query.game_uuid || '').trim();
+    const currency = String(req.query.currency || 'INR').trim().toUpperCase().slice(0, 8);
+    if (!gameUuid || !SCRIPT_CASINO_ID_RE.test(gameUuid)) {
+      return res.status(400).json({ ok: false, error: 'Valid game_uuid is required.' });
+    }
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: '/sessions/lobby',
+      query: { game_uuid: gameUuid, currency },
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.post('/api/casino/sessions/launch', async (req, res) => {
+    const uid = verifyUserToken(req.headers.authorization);
+    const user = uid ? store.users[uid] : undefined;
+    if (!user) {
+      return res.status(401).json({ ok: false, error: 'Please sign in with your mobile account to launch casino games.' });
+    }
+    if (user.banned) {
+      return res.status(403).json({ ok: false, error: 'Account suspended.' });
+    }
+
+    const gameUuid = String(req.body?.game_uuid || '').trim();
+    if (!gameUuid || !SCRIPT_CASINO_ID_RE.test(gameUuid)) {
+      return res.status(400).json({ ok: false, error: 'Valid game_uuid is required.' });
+    }
+    const currency = String(req.body?.currency || 'INR').trim().toUpperCase().slice(0, 8);
+    const device: 'desktop' | 'mobile' = req.body?.device === 'mobile' ? 'mobile' : 'desktop';
+    const language = String(req.body?.language || 'en').trim().toLowerCase().slice(0, 10);
+    const sessionId = `sess_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`;
+    const defaultReturn = (process.env.CUSTOM_DOMAIN_URL || 'https://maharajgames.online').trim();
+    const rawReturn = String(req.body?.return_url || '').trim();
+    const returnUrl = isSafeExternalHttpsUrl(rawReturn)
+      ? rawReturn
+      : isSafeExternalHttpsUrl(defaultReturn)
+      ? defaultReturn
+      : 'https://maharajgames.online';
+
+    const launchBody: Record<string, unknown> = {
+      game_uuid: gameUuid,
+      player_id: user.uid,
+      player_name: (user.fullName || `player_${user.uidNumber}`).slice(0, 64),
+      currency,
+      session_id: sessionId,
+      device,
+      language,
+      return_url: returnUrl,
+    };
+    if (typeof req.body?.lobby_data === 'string' && req.body.lobby_data.trim()) {
+      launchBody.lobby_data = req.body.lobby_data.trim().slice(0, 500);
+    }
+
+    const result = await callScriptCasinoApi({
+      method: 'POST',
+      path: '/sessions/launch',
+      body: launchBody,
+      requestId: extractRequestId(req),
+    });
+
+    if (result.ok) {
+      const payload = (result.data && typeof result.data === 'object' ? result.data : {}) as Record<string, unknown>;
+      const rawLaunchUrl = typeof payload.url === 'string' ? payload.url : '';
+      const safeLaunchUrl = isSafeExternalHttpsUrl(rawLaunchUrl) ? rawLaunchUrl : '';
+      ensureCasinoStoreMaps();
+      store.casinoSessions![sessionId] = {
+        sessionId,
+        userId: user.uid,
+        gameUuid,
+        currency,
+        device,
+        launchUrl: safeLaunchUrl || undefined,
+        closed: false,
+        createdAtMs: Date.now(),
+      };
+      saveStore();
+      return res.status(result.status).json({
+        ...payload,
+        session_id: sessionId,
+        url: safeLaunchUrl || undefined,
+      });
+    }
+
+    return res.status(result.status).json(result.data);
+  });
+
+  app.post('/api/casino/sessions/launch/demo', async (req, res) => {
+    const gameUuid = String(req.body?.game_uuid || '').trim();
+    if (!gameUuid || !SCRIPT_CASINO_ID_RE.test(gameUuid)) {
+      return res.status(400).json({ ok: false, error: 'Valid game_uuid is required.' });
+    }
+    const device: 'desktop' | 'mobile' = req.body?.device === 'mobile' ? 'mobile' : 'desktop';
+    const language = String(req.body?.language || 'en').trim().toLowerCase().slice(0, 10);
+    const defaultReturn = (process.env.CUSTOM_DOMAIN_URL || 'https://maharajgames.online').trim();
+    const rawReturn = String(req.body?.return_url || '').trim();
+    const returnUrl = isSafeExternalHttpsUrl(rawReturn)
+      ? rawReturn
+      : isSafeExternalHttpsUrl(defaultReturn)
+      ? defaultReturn
+      : 'https://maharajgames.online';
+
+    const result = await callScriptCasinoApi({
+      method: 'POST',
+      path: '/sessions/launch/demo',
+      body: { game_uuid: gameUuid, language, device, return_url: returnUrl },
+      requestId: extractRequestId(req),
+    });
+    if (result.ok) {
+      const payload = (result.data && typeof result.data === 'object' ? result.data : {}) as Record<string, unknown>;
+      const rawLaunchUrl = typeof payload.url === 'string' ? payload.url : '';
+      return res.status(result.status).json({
+        ...payload,
+        url: isSafeExternalHttpsUrl(rawLaunchUrl) ? rawLaunchUrl : undefined,
+      });
+    }
+    return res.status(result.status).json(result.data);
+  });
+
+  app.post('/api/casino/sessions/balance/notify', async (req, res) => {
+    const uid = verifyUserToken(req.headers.authorization);
+    const user = uid ? store.users[uid] : undefined;
+    if (!user) {
+      return res.status(401).json({ ok: false, error: 'Please sign in with your mobile account.' });
+    }
+    const sessionId = String(req.body?.session_id || '').trim();
+    ensureCasinoStoreMaps();
+    const localSession = store.casinoSessions![sessionId];
+    if (!sessionId || !SCRIPT_CASINO_ID_RE.test(sessionId) || !localSession || localSession.userId !== user.uid) {
+      return res.status(403).json({ ok: false, error: 'Session not found for this account.' });
+    }
+    const result = await callScriptCasinoApi({
+      method: 'POST',
+      path: '/sessions/balance/notify',
+      body: {
+        session_id: sessionId,
+        balance: Number((user.balance || 0).toFixed(2)),
+      },
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/sessions/:sessionId', async (req, res) => {
+    const uid = verifyUserToken(req.headers.authorization);
+    const isAdmin = verifyAdminToken(req.headers.authorization);
+    if (!uid && !isAdmin) return res.status(401).json({ ok: false, error: 'Authentication required.' });
+    const sessionId = String(req.params.sessionId || '').trim();
+    if (!SCRIPT_CASINO_ID_RE.test(sessionId)) {
+      return res.status(400).json({ ok: false, error: 'Invalid session ID.' });
+    }
+    ensureCasinoStoreMaps();
+    const localSession = store.casinoSessions![sessionId];
+    if (!isAdmin && (!localSession || localSession.userId !== uid)) {
+      return res.status(403).json({ ok: false, error: 'Access denied for this session.' });
+    }
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: `/sessions/${encodeURIComponent(sessionId)}`,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.post('/api/casino/sessions/:sessionId/close', async (req, res) => {
+    const uid = verifyUserToken(req.headers.authorization);
+    const isAdmin = verifyAdminToken(req.headers.authorization);
+    if (!uid && !isAdmin) return res.status(401).json({ ok: false, error: 'Authentication required.' });
+    const sessionId = String(req.params.sessionId || '').trim();
+    if (!SCRIPT_CASINO_ID_RE.test(sessionId)) {
+      return res.status(400).json({ ok: false, error: 'Invalid session ID.' });
+    }
+    ensureCasinoStoreMaps();
+    const localSession = store.casinoSessions![sessionId];
+    if (!isAdmin && (!localSession || localSession.userId !== uid)) {
+      return res.status(403).json({ ok: false, error: 'Access denied for this session.' });
+    }
+    const reason = String(req.body?.reason || 'player_exit').trim().slice(0, 80);
+    const result = await callScriptCasinoApi({
+      method: 'POST',
+      path: `/sessions/${encodeURIComponent(sessionId)}/close`,
+      body: { reason },
+      requestId: extractRequestId(req),
+    });
+    if (localSession && result.ok) {
+      localSession.closed = true;
+      saveStore();
+    }
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/sessions/:sessionId/rounds', async (req, res) => {
+    const uid = verifyUserToken(req.headers.authorization);
+    const isAdmin = verifyAdminToken(req.headers.authorization);
+    if (!uid && !isAdmin) return res.status(401).json({ ok: false, error: 'Authentication required.' });
+    const sessionId = String(req.params.sessionId || '').trim();
+    if (!SCRIPT_CASINO_ID_RE.test(sessionId)) {
+      return res.status(400).json({ ok: false, error: 'Invalid session ID.' });
+    }
+    ensureCasinoStoreMaps();
+    const localSession = store.casinoSessions![sessionId];
+    if (!isAdmin && (!localSession || localSession.userId !== uid)) {
+      return res.status(403).json({ ok: false, error: 'Access denied for this session.' });
+    }
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: `/sessions/${encodeURIComponent(sessionId)}/rounds`,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  // Platform endpoints (limits, jackpots, validate)
+  app.get('/api/casino/limits', async (req, res) => {
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: '/limits',
+      cacheTtlMs: SCRIPT_CASINO_CACHE_TTL_MS,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/limits/freespins', async (req, res) => {
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: '/limits/freespins',
+      cacheTtlMs: SCRIPT_CASINO_CACHE_TTL_MS,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/jackpots', async (req, res) => {
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: '/jackpots',
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/jackpots/:id', async (req, res) => {
+    const id = String(req.params.id || '').trim();
+    if (!SCRIPT_CASINO_ID_RE.test(id)) return res.status(400).json({ ok: false, error: 'Invalid jackpot ID.' });
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: `/jackpots/${encodeURIComponent(id)}`,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/jackpots/:id/winners', async (req, res) => {
+    const id = String(req.params.id || '').trim();
+    if (!SCRIPT_CASINO_ID_RE.test(id)) return res.status(400).json({ ok: false, error: 'Invalid jackpot ID.' });
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: `/jackpots/${encodeURIComponent(id)}/winners`,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.post('/api/casino/validate', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ ok: false, error: 'Admin authorization required.' });
+    }
+    const result = await callScriptCasinoApi({
+      method: 'POST',
+      path: '/validate',
+      body: req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {},
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  // Operator, Campaigns, Reports, Players, Transactions (Admin-protected)
+  const ALLOWED_OPERATOR_RESOURCES = new Set(['config', 'currencies', 'languages', 'providers']);
+  app.get('/api/casino/operator/:resource', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ ok: false, error: 'Admin authorization required.' });
+    }
+    const resource = String(req.params.resource || '').trim().toLowerCase();
+    if (!ALLOWED_OPERATOR_RESOURCES.has(resource)) {
+      return res.status(404).json({ ok: false, error: 'Unknown operator resource.' });
+    }
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: `/operator/${resource}`,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/campaigns/freespins/bets', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ ok: false, error: 'Admin authorization required.' });
+    }
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: '/campaigns/freespins/bets',
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.post('/api/casino/campaigns/freespins', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ ok: false, error: 'Admin authorization required.' });
+    }
+    const result = await callScriptCasinoApi({
+      method: 'POST',
+      path: '/campaigns/freespins',
+      body: req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {},
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/campaigns/freespins/:id', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ ok: false, error: 'Admin authorization required.' });
+    }
+    const id = String(req.params.id || '').trim();
+    if (!SCRIPT_CASINO_ID_RE.test(id)) return res.status(400).json({ ok: false, error: 'Invalid campaign ID.' });
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: `/campaigns/freespins/${encodeURIComponent(id)}`,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.post('/api/casino/campaigns/freespins/:id/cancel', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ ok: false, error: 'Admin authorization required.' });
+    }
+    const id = String(req.params.id || '').trim();
+    if (!SCRIPT_CASINO_ID_RE.test(id)) return res.status(400).json({ ok: false, error: 'Invalid campaign ID.' });
+    const result = await callScriptCasinoApi({
+      method: 'POST',
+      path: `/campaigns/freespins/${encodeURIComponent(id)}/cancel`,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.post('/api/casino/campaigns/vouchers', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ ok: false, error: 'Admin authorization required.' });
+    }
+    const result = await callScriptCasinoApi({
+      method: 'POST',
+      path: '/campaigns/vouchers',
+      body: req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {},
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/campaigns/vouchers/:id', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ ok: false, error: 'Admin authorization required.' });
+    }
+    const id = String(req.params.id || '').trim();
+    if (!SCRIPT_CASINO_ID_RE.test(id)) return res.status(400).json({ ok: false, error: 'Invalid voucher ID.' });
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: `/campaigns/vouchers/${encodeURIComponent(id)}`,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.post('/api/casino/campaigns/vouchers/:id/cancel', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ ok: false, error: 'Admin authorization required.' });
+    }
+    const id = String(req.params.id || '').trim();
+    if (!SCRIPT_CASINO_ID_RE.test(id)) return res.status(400).json({ ok: false, error: 'Invalid voucher ID.' });
+    const result = await callScriptCasinoApi({
+      method: 'POST',
+      path: `/campaigns/vouchers/${encodeURIComponent(id)}/cancel`,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  const ALLOWED_REPORTS = new Set(['ggr', 'rounds', 'players', 'sessions', 'crypto']);
+  app.get('/api/casino/reports/:type', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ ok: false, error: 'Admin authorization required.' });
+    }
+    const type = String(req.params.type || '').trim().toLowerCase();
+    if (!ALLOWED_REPORTS.has(type)) return res.status(404).json({ ok: false, error: 'Unknown report type.' });
+    const query = type === 'ggr'
+      ? sanitizeQueryParams(req.query as Record<string, unknown>, ['date_from', 'date_to'])
+      : {};
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: `/reports/${type}`,
+      query,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/players/:playerId', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ ok: false, error: 'Admin authorization required.' });
+    }
+    const playerId = String(req.params.playerId || '').trim();
+    if (!SCRIPT_CASINO_ID_RE.test(playerId)) return res.status(400).json({ ok: false, error: 'Invalid player ID.' });
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: `/players/${encodeURIComponent(playerId)}`,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  const ALLOWED_PLAYER_SUBRESOURCES = new Set(['balance', 'limits', 'sessions', 'transactions']);
+  app.get('/api/casino/players/:playerId/:sub', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ ok: false, error: 'Admin authorization required.' });
+    }
+    const playerId = String(req.params.playerId || '').trim();
+    const sub = String(req.params.sub || '').trim().toLowerCase();
+    if (!SCRIPT_CASINO_ID_RE.test(playerId) || !ALLOWED_PLAYER_SUBRESOURCES.has(sub)) {
+      return res.status(400).json({ ok: false, error: 'Invalid player lookup request.' });
+    }
+    const query = sub === 'transactions'
+      ? sanitizeQueryParams(req.query as Record<string, unknown>, ['page', 'per_page'])
+      : {};
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: `/players/${encodeURIComponent(playerId)}/${sub}`,
+      query,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/transactions', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ ok: false, error: 'Admin authorization required.' });
+    }
+    const query = sanitizeQueryParams(req.query as Record<string, unknown>, ['page', 'per_page']);
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: '/transactions',
+      query,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  app.get('/api/casino/transactions/:transactionId', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ ok: false, error: 'Admin authorization required.' });
+    }
+    const txId = String(req.params.transactionId || '').trim();
+    if (!SCRIPT_CASINO_ID_RE.test(txId)) return res.status(400).json({ ok: false, error: 'Invalid transaction ID.' });
+    const result = await callScriptCasinoApi({
+      method: 'GET',
+      path: `/transactions/${encodeURIComponent(txId)}`,
+      requestId: extractRequestId(req),
+    });
+    return res.status(result.status).json(result.data);
+  });
+
+  // =========================================================================
+  // SCRIPT.CASINO WALLET CALLBACKS (Implemented on Operator Server)
+  // Accepts BOTH application/x-www-form-urlencoded AND application/json
+  // =========================================================================
+  function validateScriptCasinoCallback(
+    req: express.Request
+  ):
+    | { ok: true; user: StoredPhoneUser; body: Record<string, unknown> }
+    | { ok: false; statusCode: number; error: Record<string, unknown> } {
+    const cfg = getScriptCasinoConfig();
+    if (!cfg.configured) {
+      return {
+        ok: false,
+        statusCode: 503,
+        error: { error_code: 'NOT_CONFIGURED', error_description: 'Script.Casino merchant credentials are not configured.' },
+      };
+    }
+
+    const merchantId = String(req.headers['x-merchant-id'] || '').trim();
+    const timestamp = String(req.headers['x-timestamp'] || '').trim();
+    const nonce = String(req.headers['x-nonce'] || '').trim();
+    const sign = String(req.headers['x-sign'] || '').trim().toLowerCase();
+
+    if (!merchantId || !timingSafeEqualStr(merchantId, cfg.merchantId)) {
+      return {
+        ok: false,
+        statusCode: 401,
+        error: { error_code: 'INTERNAL_ERROR', error_description: 'Invalid merchant ID.' },
+      };
+    }
+
+    const tsNum = Number(timestamp);
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (!timestamp || !Number.isFinite(tsNum) || Math.abs(nowSec - tsNum) > 30) {
+      return {
+        ok: false,
+        statusCode: 401,
+        error: { error_code: 'INTERNAL_ERROR', error_description: 'Timestamp expired or invalid.' },
+      };
+    }
+
+    if (!nonce || !sign) {
+      return {
+        ok: false,
+        statusCode: 401,
+        error: { error_code: 'INTERNAL_ERROR', error_description: 'Missing signature headers.' },
+      };
+    }
+
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const expectedSign = computeScriptCasinoSign(
+      {
+        ...body,
+        'X-Merchant-Id': merchantId,
+        'X-Timestamp': timestamp,
+        'X-Nonce': nonce,
+      },
+      cfg.merchantKey
+    ).toLowerCase();
+
+    if (!timingSafeEqualStr(sign, expectedSign)) {
+      return {
+        ok: false,
+        statusCode: 401,
+        error: { error_code: 'INTERNAL_ERROR', error_description: 'Invalid HMAC-SHA1 signature.' },
+      };
+    }
+
+    const playerId = String(body.player_id || '').trim();
+    const sessionId = String(body.session_id || '').trim();
+    const user = playerId ? store.users[playerId] : undefined;
+    if (!user || user.banned) {
+      return {
+        ok: false,
+        statusCode: 404,
+        error: { error_code: 'INTERNAL_ERROR', error_description: 'Player not found.' },
+      };
+    }
+
+    ensureCasinoStoreMaps();
+    if (sessionId) {
+      const localSession = store.casinoSessions![sessionId];
+      if (localSession && localSession.userId !== user.uid) {
+        return {
+          ok: false,
+          statusCode: 401,
+          error: { error_code: 'INTERNAL_ERROR', error_description: 'Session does not belong to player.' },
+        };
+      }
+    }
+
+    normalizeUserRecord(user, store.users);
+    return { ok: true, user, body };
+  }
+
+  function parseRollbackList(raw: unknown): string[] {
+    if (Array.isArray(raw)) {
+      return raw.map((x) => String(x || '').trim()).filter((x) => x.length > 0 && SCRIPT_CASINO_ID_RE.test(x));
+    }
+    if (typeof raw === 'string') {
+      const trimmed = raw.trim();
+      if (!trimmed) return [];
+      if (trimmed.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (Array.isArray(parsed)) {
+            return parsed.map((x) => String(x || '').trim()).filter((x) => x.length > 0 && SCRIPT_CASINO_ID_RE.test(x));
+          }
+        } catch {
+          // Fall through to comma-split
+        }
+      }
+      return trimmed
+        .split(',')
+        .map((x) => x.trim())
+        .filter((x) => x.length > 0 && SCRIPT_CASINO_ID_RE.test(x));
+    }
+    return [];
+  }
+
+  // 1) POST /callbacks/balance -> { balance }
+  app.post('/callbacks/balance', (req, res) => {
+    const check = validateScriptCasinoCallback(req);
+    if (!check.ok) return res.status(check.statusCode).json(check.error);
+    return res.json({
+      balance: Number((check.user.balance || 0).toFixed(2)),
+    });
+  });
+
+  // 2) POST /callbacks/bet -> { balance, transaction_id }
+  app.post('/callbacks/bet', (req, res) => {
+    const check = validateScriptCasinoCallback(req);
+    if (!check.ok) return res.status(check.statusCode).json(check.error);
+    const { user, body } = check;
+
+    const transactionId = String(body.transaction_id || '').trim();
+    const sessionId = String(body.session_id || '').trim();
+    const gameUuid = String(body.game_uuid || '').trim();
+    const roundId = String(body.round_id || '').trim();
+    const txType = String(body.type || 'bet').trim().toLowerCase();
+    const amount = Number(body.amount);
+
+    if (!transactionId || !SCRIPT_CASINO_ID_RE.test(transactionId) || !Number.isFinite(amount) || amount < 0) {
+      return res.status(400).json({ error_code: 'INTERNAL_ERROR', error_description: 'Invalid bet parameters.' });
+    }
+    if (txType !== 'freespin' && amount <= 0) {
+      return res.status(400).json({ error_code: 'INTERNAL_ERROR', error_description: 'Bet amount must be positive.' });
+    }
+
+    ensureCasinoStoreMaps();
+    const existing = store.casinoTxLog![transactionId];
+    if (existing) {
+      // Idempotent duplicate response
+      return res.json({
+        balance: Number((user.balance || 0).toFixed(2)),
+        transaction_id: existing.localTxId,
+      });
+    }
+
+    if (user.balance < amount) {
+      return res.status(400).json({
+        error_code: 'INSUFFICIENT_FUNDS',
+        error_description: 'Not enough money to continue playing.',
+      });
+    }
+
+    const now = Date.now();
+    const localTxId = `trx_bet_${now}_${crypto.randomBytes(3).toString('hex')}`;
+    ensureUserDailyStats(user, now);
+    user.balance = Number((user.balance - amount).toFixed(2));
+    if (amount > 0) {
+      user.totalWagered = Number(((user.totalWagered || 0) + amount).toFixed(2));
+      user.dailyBetAmount = Number(((user.dailyBetAmount || 0) + amount).toFixed(2));
+      user.betByCategoryToday = user.betByCategoryToday || {};
+      user.betByCategoryToday.casino = Number(((user.betByCategoryToday.casino || 0) + amount).toFixed(2));
+      user.betByCategoryWeek = user.betByCategoryWeek || {};
+      user.betByCategoryWeek.casino = Number(((user.betByCategoryWeek.casino || 0) + amount).toFixed(2));
+      const rebateRate = VIP_REBATE_RATES[user.vipLevel || 0] || 0.0005;
+      user.rebateAccrued = Number(((user.rebateAccrued || 0) + amount * rebateRate).toFixed(4));
+      syncValidSubordinateQualification(user);
+      awardVipExp(user, amount, 'roulette', now);
+    }
+
+    store.casinoTxLog![transactionId] = {
+      transactionId,
+      localTxId,
+      sessionId,
+      roundId,
+      gameUuid,
+      userId: user.uid,
+      action: 'bet',
+      txType,
+      debitAmount: amount,
+      creditAmount: 0,
+      refundAmount: 0,
+      rolledBack: false,
+      createdAtMs: now,
+    };
+
+    store.gameBets[user.uid] = prune365Days(
+      [
+        {
+          id: localTxId,
+          userId: user.uid,
+          gameId: 'roulette',
+          periodId: roundId || String(now),
+          selection: `Casino ${txType} (${gameUuid.slice(0, 8) || 'live'})`,
+          amount,
+          multiplier: 0,
+          payout: 0,
+          status: 'Pending',
+          resultSummary: `Round ${roundId || transactionId.slice(0, 8)}`,
+          createdAtMs: now,
+        },
+        ...(store.gameBets[user.uid] || []),
+      ],
+      25000,
+      now
+    );
+    store.transactions[user.uid] = prune365Days(
+      [
+        {
+          id: localTxId,
+          userId: user.uid,
+          type: 'Game Bet',
+          amount: -amount,
+          status: 'Pending',
+          description: `CASINO ${txType.toUpperCase()} (${gameUuid.slice(0, 8) || 'live'})`,
+          walletAddress: '',
+          txHash: roundId || transactionId,
+          createdAtMs: now,
+        },
+        ...(store.transactions[user.uid] || []),
+      ],
+      25000,
+      now
+    );
+    saveStore();
+
+    return res.json({
+      balance: Number((user.balance || 0).toFixed(2)),
+      transaction_id: localTxId,
+    });
+  });
+
+  // 3) POST /callbacks/win -> { balance, transaction_id }
+  app.post('/callbacks/win', (req, res) => {
+    const check = validateScriptCasinoCallback(req);
+    if (!check.ok) return res.status(check.statusCode).json(check.error);
+    const { user, body } = check;
+
+    const transactionId = String(body.transaction_id || '').trim();
+    const sessionId = String(body.session_id || '').trim();
+    const gameUuid = String(body.game_uuid || '').trim();
+    const roundId = String(body.round_id || '').trim();
+    const txType = String(body.type || 'win').trim().toLowerCase();
+    const amount = Number(body.amount);
+
+    if (!transactionId || !SCRIPT_CASINO_ID_RE.test(transactionId) || !Number.isFinite(amount) || amount < 0) {
+      return res.status(400).json({ error_code: 'INTERNAL_ERROR', error_description: 'Invalid win parameters.' });
+    }
+
+    ensureCasinoStoreMaps();
+    const existing = store.casinoTxLog![transactionId];
+    if (existing) {
+      return res.json({
+        balance: Number((user.balance || 0).toFixed(2)),
+        transaction_id: existing.localTxId,
+      });
+    }
+
+    const now = Date.now();
+    const localTxId = `trx_win_${now}_${crypto.randomBytes(3).toString('hex')}`;
+    user.balance = Number((user.balance + amount).toFixed(2));
+
+    store.casinoTxLog![transactionId] = {
+      transactionId,
+      localTxId,
+      sessionId,
+      roundId,
+      gameUuid,
+      userId: user.uid,
+      action: 'win',
+      txType,
+      debitAmount: 0,
+      creditAmount: amount,
+      refundAmount: 0,
+      rolledBack: false,
+      createdAtMs: now,
+    };
+
+    store.transactions[user.uid] = prune365Days(
+      [
+        {
+          id: localTxId,
+          userId: user.uid,
+          type: 'Game Win',
+          amount,
+          status: 'Completed',
+          description: `CASINO ${txType.toUpperCase()} (${gameUuid.slice(0, 8) || 'live'})`,
+          walletAddress: '',
+          txHash: roundId || transactionId,
+          createdAtMs: now,
+        },
+        ...(store.transactions[user.uid] || []),
+      ],
+      25000,
+      now
+    );
+
+    if (roundId) {
+      const roundBet = (store.gameBets[user.uid] || []).find((b) => b.periodId === roundId && b.status === 'Pending');
+      if (roundBet) {
+        roundBet.payout = Number(((roundBet.payout || 0) + amount).toFixed(2));
+        roundBet.multiplier = roundBet.amount > 0 ? Number((roundBet.payout / roundBet.amount).toFixed(2)) : 0;
+        roundBet.status = roundBet.payout >= roundBet.amount && roundBet.payout > 0 ? 'Won' : 'Lost';
+        roundBet.resultSummary = roundBet.payout > 0 ? `Won ₹${roundBet.payout.toFixed(2)}` : 'Lost';
+      }
+    }
+    saveStore();
+
+    return res.json({
+      balance: Number((user.balance || 0).toFixed(2)),
+      transaction_id: localTxId,
+    });
+  });
+
+  // 4) POST /callbacks/refund -> { balance, transaction_id }
+  app.post('/callbacks/refund', (req, res) => {
+    const check = validateScriptCasinoCallback(req);
+    if (!check.ok) return res.status(check.statusCode).json(check.error);
+    const { user, body } = check;
+
+    const transactionId = String(body.transaction_id || '').trim();
+    const betTransactionId = String(body.bet_transaction_id || '').trim();
+    const sessionId = String(body.session_id || '').trim();
+    const requestedAmount = Number(body.amount);
+
+    if (!transactionId || !SCRIPT_CASINO_ID_RE.test(transactionId) || !Number.isFinite(requestedAmount) || requestedAmount < 0) {
+      return res.status(400).json({ error_code: 'INTERNAL_ERROR', error_description: 'Invalid refund parameters.' });
+    }
+
+    ensureCasinoStoreMaps();
+    const existing = store.casinoTxLog![transactionId];
+    if (existing) {
+      return res.json({
+        balance: Number((user.balance || 0).toFixed(2)),
+        transaction_id: existing.localTxId,
+      });
+    }
+
+    const origBet = betTransactionId ? store.casinoTxLog![betTransactionId] : undefined;
+    const now = Date.now();
+    const localTxId = `trx_ref_${now}_${crypto.randomBytes(3).toString('hex')}`;
+    let refundAmount = 0;
+
+    if (origBet && origBet.action === 'bet' && origBet.userId === user.uid && !origBet.rolledBack) {
+      const remainingRefundable = Math.max(0, origBet.debitAmount - origBet.refundAmount);
+      refundAmount = Number(Math.min(requestedAmount, remainingRefundable).toFixed(2));
+      origBet.refundAmount = Number((origBet.refundAmount + refundAmount).toFixed(2));
+      if (origBet.refundAmount >= origBet.debitAmount) origBet.rolledBack = true;
+      user.balance = Number((user.balance + refundAmount).toFixed(2));
+    }
+
+    store.casinoTxLog![transactionId] = {
+      transactionId,
+      localTxId,
+      sessionId,
+      userId: user.uid,
+      action: 'refund',
+      debitAmount: 0,
+      creditAmount: 0,
+      refundAmount,
+      betTransactionId,
+      rolledBack: true,
+      createdAtMs: now,
+    };
+
+    if (refundAmount > 0) {
+      store.transactions[user.uid] = prune365Days(
+        [
+          {
+            id: localTxId,
+            userId: user.uid,
+            type: 'Game Win',
+            amount: refundAmount,
+            status: 'Completed',
+            description: `CASINO REFUND (${betTransactionId.slice(0, 12)})`,
+            walletAddress: '',
+            txHash: transactionId,
+            createdAtMs: now,
+          },
+          ...(store.transactions[user.uid] || []),
+        ],
+        25000,
+        now
+      );
+    }
+    saveStore();
+
+    return res.json({
+      balance: Number((user.balance || 0).toFixed(2)),
+      transaction_id: localTxId,
+    });
+  });
+
+  // 5) POST /callbacks/rollback -> { balance, transaction_id, rollback_transactions }
+  app.post('/callbacks/rollback', (req, res) => {
+    const check = validateScriptCasinoCallback(req);
+    if (!check.ok) return res.status(check.statusCode).json(check.error);
+    const { user, body } = check;
+
+    const transactionId = String(body.transaction_id || '').trim();
+    const sessionId = String(body.session_id || '').trim();
+    const gameUuid = String(body.game_uuid || '').trim();
+    const targetIds = parseRollbackList(body.rollback_transactions);
+
+    if (!transactionId || !SCRIPT_CASINO_ID_RE.test(transactionId)) {
+      return res.status(400).json({ error_code: 'INTERNAL_ERROR', error_description: 'Invalid rollback transaction_id.' });
+    }
+
+    ensureCasinoStoreMaps();
+    const existing = store.casinoTxLog![transactionId];
+    if (existing) {
+      return res.json({
+        balance: Number((user.balance || 0).toFixed(2)),
+        transaction_id: existing.localTxId,
+        rollback_transactions: existing.rollbackTransactions || targetIds,
+      });
+    }
+
+    const now = Date.now();
+    const localTxId = `trx_rb_${now}_${crypto.randomBytes(3).toString('hex')}`;
+    const processed: string[] = [];
+
+    for (const refId of targetIds) {
+      const refTx = store.casinoTxLog![refId];
+      if (!refTx || refTx.userId !== user.uid || refTx.rolledBack) continue;
+      if (refTx.action === 'bet') {
+        const toRefund = Math.max(0, refTx.debitAmount - refTx.refundAmount);
+        user.balance = Number((user.balance + toRefund).toFixed(2));
+        refTx.refundAmount = refTx.debitAmount;
+        refTx.rolledBack = true;
+        processed.push(refId);
+      } else if (refTx.action === 'win') {
+        const toDeduct = Math.min(user.balance, Math.max(0, refTx.creditAmount));
+        user.balance = Number((user.balance - toDeduct).toFixed(2));
+        refTx.rolledBack = true;
+        processed.push(refId);
+      }
+    }
+
+    store.casinoTxLog![transactionId] = {
+      transactionId,
+      localTxId,
+      sessionId,
+      gameUuid,
+      userId: user.uid,
+      action: 'rollback',
+      debitAmount: 0,
+      creditAmount: 0,
+      refundAmount: 0,
+      rollbackTransactions: processed,
+      rolledBack: true,
+      createdAtMs: now,
+    };
+
+    if (processed.length > 0) {
+      store.transactions[user.uid] = prune365Days(
+        [
+          {
+            id: localTxId,
+            userId: user.uid,
+            type: 'Game Bet',
+            amount: 0,
+            status: 'Cancelled',
+            description: `CASINO ROLLBACK (${processed.length} tx)`,
+            walletAddress: '',
+            txHash: transactionId,
+            createdAtMs: now,
+          },
+          ...(store.transactions[user.uid] || []),
+        ],
+        25000,
+        now
+      );
+    }
+    saveStore();
+
+    return res.json({
+      balance: Number((user.balance || 0).toFixed(2)),
+      transaction_id: localTxId,
+      rollback_transactions: processed,
+    });
+  });
 
   app.get('/api/games/history', (req, res) => {
     const gameId = String(req.query.game || req.query.gameId || 'trxwingo');

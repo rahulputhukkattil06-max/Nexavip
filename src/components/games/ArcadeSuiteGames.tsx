@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -13,6 +13,8 @@ import {
   RefreshCw,
   Search,
   ShieldAlert,
+  Snowflake,
+  Sparkles,
   Ticket,
   Trash2,
   Trophy,
@@ -349,10 +351,23 @@ export function ArcadeSuiteGames({
   const [lastDiceRoll, setLastDiceRoll] = useState<number | null>(null);
   const [lastDiceWon, setLastDiceWon] = useState<boolean | null>(null);
 
-  // Limbo state
+  // Limbo state (Christmas Aviator-style flying arena)
   const [limboTarget, setLimboTarget] = useState<number>(2.0);
   const [lastLimboCrash, setLastLimboCrash] = useState<number | null>(null);
   const [lastLimboWon, setLastLimboWon] = useState<boolean | null>(null);
+  const [limboPhase, setLimboPhase] = useState<'idle' | 'flying' | 'won' | 'crashed'>('idle');
+  const [limboDisplayMult, setLimboDisplayMult] = useState<number>(1.0);
+  const [limboProgress, setLimboProgress] = useState<number>(0);
+  const [limboHistory, setLimboHistory] = useState<Array<{ mult: number; won: boolean }>>([]);
+  const limboRafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (limboRafRef.current !== null) {
+        window.cancelAnimationFrame(limboRafRef.current);
+      }
+    };
+  }, []);
 
   // HiLo state (Screenshot 02-13-43)
   const [hiloCard, setHiloCard] = useState<HiloCardObj>(() => drawRandomCard());
@@ -525,27 +540,78 @@ export function ArcadeSuiteGames({
   };
 
   // ======================================================
-  // LIMBO HANDLER
+  // LIMBO HANDLER (Animated Christmas Flying Launch)
   // ======================================================
   const handlePlayLimbo = async () => {
-    if (busy) return;
+    if (busy || limboPhase === 'flying') return;
+    if (!phoneToken) {
+      setStatusMsg({ type: 'loss', text: 'Sign in with your mobile account to play Limbo.' });
+      return;
+    }
+    if (stake < 10) {
+      setStatusMsg({ type: 'loss', text: 'Minimum Limbo bet is ₹10.' });
+      return;
+    }
+    if (stake > user.balance) {
+      setStatusMsg({ type: 'loss', text: 'Insufficient balance for Limbo bet.' });
+      return;
+    }
+
     const r = Math.max(0.01, secureRand());
     const crashPoint = Number(Math.min(100, Math.max(1.0, 0.96 / r)).toFixed(2));
-    const won = crashPoint >= limboTarget;
+    const targetSnap = limboTarget;
+    const stakeSnap = stake;
+    const won = crashPoint >= targetSnap;
+
+    if (limboRafRef.current !== null) {
+      window.cancelAnimationFrame(limboRafRef.current);
+      limboRafRef.current = null;
+    }
+
+    setStatusMsg(null);
+    setLimboPhase('flying');
+    setLimboDisplayMult(1.0);
+    setLimboProgress(0.02);
+
+    const visualPeak = won ? Math.min(crashPoint, Math.max(targetSnap * 1.18, crashPoint)) : crashPoint;
+    const durationMs = Math.min(2800, Math.max(1250, 950 + Math.log(Math.max(1.1, visualPeak)) * 680));
+    const startMs = performance.now();
+
+    await new Promise<void>((resolve) => {
+      const step = (now: number) => {
+        const t = Math.min(1, (now - startMs) / durationMs);
+        const eased = 1 - Math.pow(1 - t, 2.2);
+        const cur = Number((1 + (crashPoint - 1) * eased).toFixed(2));
+        setLimboDisplayMult(cur);
+        setLimboProgress(Math.max(0.02, eased));
+        if (t < 1) {
+          limboRafRef.current = window.requestAnimationFrame(step);
+        } else {
+          limboRafRef.current = null;
+          resolve();
+        }
+      };
+      limboRafRef.current = window.requestAnimationFrame(step);
+    });
+
     setLastLimboCrash(crashPoint);
     setLastLimboWon(won);
+    setLimboDisplayMult(crashPoint);
+    setLimboPhase(won ? 'won' : 'crashed');
+    setLimboHistory((prev) => [{ mult: crashPoint, won }, ...prev].slice(0, 10));
+
     const ok = await submitInstantBet(
-      `Limbo Target ${limboTarget.toFixed(2)}x`,
+      `Limbo Target ${targetSnap.toFixed(2)}x`,
       won,
-      won ? limboTarget : 0,
+      won ? targetSnap : 0,
       `Multiplier hit ${crashPoint.toFixed(2)}x`
     );
     if (ok) {
       setStatusMsg({
         type: won ? 'win' : 'loss',
         text: won
-          ? `Hit ${crashPoint.toFixed(2)}x! Won ₹${(stake * limboTarget).toFixed(2)}`
-          : `Stopped at ${crashPoint.toFixed(2)}x (target ${limboTarget.toFixed(2)}x)`,
+          ? `Flew past ${targetSnap.toFixed(2)}x to ${crashPoint.toFixed(2)}x! Won ₹${(stakeSnap * targetSnap).toFixed(2)}`
+          : `Flew away at ${crashPoint.toFixed(2)}x (target ${targetSnap.toFixed(2)}x)`,
       });
     }
   };
@@ -1162,222 +1228,499 @@ export function ArcadeSuiteGames({
       )}
 
       {/* ====================================================== */}
-      {/* 3. LIMBO ARENA (Upgraded Studio Rocket Stage + ₹10 Min)*/}
+      {/* 3. LIMBO ARENA (Christmas Aviator-Style Flying Sky)    */}
       {/* ====================================================== */}
-      {ready && gameId === 'limbo' && (
-        <div className="rounded-2xl overflow-hidden bg-gradient-to-b from-[#0B1120] via-[#2B1209] to-[#1A0904] border border-orange-400/30 p-4 sm:p-5 space-y-4 text-white shadow-2xl">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="px-4 py-1 rounded-full bg-gradient-to-r from-[#EA580C] to-[#C2410C] border border-orange-300/35 text-sm font-black tracking-wide shadow">
-                LIMBO
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowHelpModal((v) => !v)}
-                className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-bold cursor-pointer"
-              >
-                <HelpCircle className="w-3.5 h-3.5" />
-                How to Play?
-              </button>
-            </div>
-            <span className="font-mono font-bold text-xs tabular-nums text-amber-200">
-              Win Chance: {Math.min(95, 96 / limboTarget).toFixed(2)}%
-            </span>
-          </div>
+      {ready && gameId === 'limbo' && (() => {
+        const isFlying = limboPhase === 'flying';
+        const hasCrossedTarget =
+          (isFlying && limboDisplayMult >= limboTarget) || limboPhase === 'won';
+        const flightRatio = isFlying || limboPhase !== 'idle'
+          ? Math.min(1, Math.max(0.03, limboProgress))
+          : 0.04;
+        // Scale vertical curve relative to target so target sits cleanly near ~62% height
+        const targetHeightY = 82;
+        const baseHeightY = 178;
+        const currentRatioToTarget =
+          limboPhase === 'idle'
+            ? 0
+            : Math.min(1.42, (limboDisplayMult - 1) / Math.max(0.25, limboTarget - 1));
+        const flyX = 32 + flightRatio * 345;
+        const flyY = Math.max(
+          28,
+          Math.min(
+            baseHeightY,
+            baseHeightY - Math.pow(Math.max(0, currentRatioToTarget), 0.85) * (baseHeightY - targetHeightY)
+          )
+        );
+        const ctrlX = 32 + (flyX - 32) * 0.58;
+        const ctrlY = baseHeightY - (baseHeightY - flyY) * 0.16;
+        const trailColor =
+          limboPhase === 'crashed'
+            ? '#f43f5e'
+            : hasCrossedTarget
+            ? '#34d399'
+            : '#fbbf24';
+        const fillGradId =
+          limboPhase === 'crashed'
+            ? 'limboXmasCrashFill'
+            : hasCrossedTarget
+            ? 'limboXmasWinFill'
+            : 'limboXmasGoldFill';
+        const snowflakes = [
+          { x: 45, s: 1.8, d: 6.5, o: 0.7 },
+          { x: 96, s: 1.2, d: 8.2, o: 0.5 },
+          { x: 148, s: 2.1, d: 5.8, o: 0.8 },
+          { x: 205, s: 1.5, d: 7.4, o: 0.65 },
+          { x: 256, s: 2.2, d: 6.1, o: 0.75 },
+          { x: 312, s: 1.3, d: 8.7, o: 0.55 },
+          { x: 365, s: 1.9, d: 6.9, o: 0.7 },
+          { x: 412, s: 1.4, d: 7.9, o: 0.6 },
+          { x: 72, s: 1.1, d: 9.1, o: 0.45 },
+          { x: 178, s: 1.6, d: 6.6, o: 0.6 },
+          { x: 288, s: 1.5, d: 7.2, o: 0.55 },
+          { x: 392, s: 2.0, d: 5.5, o: 0.75 },
+        ];
+        const angleDeg =
+          limboPhase === 'idle'
+            ? -12
+            : limboPhase === 'crashed'
+            ? 24
+            : Math.max(-36, Math.min(-8, -((baseHeightY - flyY) / 4.2)));
 
-          {showHelpModal && (
-            <div className="p-3 rounded-xl bg-[#270E06] border border-orange-300/25 text-xs text-orange-100 leading-relaxed">
-              Minimum bet is ₹10. Set any target multiplier from <strong>1.10x</strong> up to <strong>100x</strong> and press <strong>BET</strong>. If the Limbo outcome equals or exceeds your target multiplier, you win instantly!
-            </div>
-          )}
-
-          <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#180803]/90 border border-orange-300/20 text-[11px]">
-            <span className="text-orange-200 truncate font-mono">
-              Encrypted Result: <span className="text-white">{pfHash.slice(0, 26)}...</span>
-            </span>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => void handleCopyHash()}
-                className="w-6 h-6 rounded-md bg-[#C2410C] border border-orange-300/30 flex items-center justify-center cursor-pointer"
-              >
-                {copiedHash ? <Check className="w-3 h-3 text-emerald-300" /> : <Copy className="w-3 h-3" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPfHash(generateHashHex(gameId))}
-                className="w-6 h-6 rounded-md bg-[#C2410C] border border-orange-300/30 flex items-center justify-center cursor-pointer"
-              >
-                <RefreshCw className="w-3 h-3" />
-              </button>
-            </div>
-          </div>
-
-          {/* Studio Dark Rocket Spotlight Stage */}
-          <div className="relative rounded-2xl overflow-hidden border border-orange-400/25 bg-[radial-gradient(circle_at_50%_40%,rgba(234,88,12,0.28)_0%,rgba(15,10,8,0.92)_68%,#070505_100%)] py-8 px-4 text-center space-y-4 shadow-[inset_0_8px_30px_rgba(0,0,0,0.75)]">
-            <div className="flex items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-widest text-orange-300">
-              <Flame className="w-4 h-4 text-orange-400" />
-              <span>{lastLimboCrash !== null ? `Last Multiplier Result · Target ${limboTarget.toFixed(2)}x` : 'Ready to Launch'}</span>
-            </div>
-
-            <div
-              className={`text-5xl sm:text-6xl font-black font-mono tabular-nums tracking-tight drop-shadow ${
-                lastLimboWon === true
-                  ? 'text-emerald-400'
-                  : lastLimboWon === false
-                  ? 'text-rose-500'
-                  : 'text-amber-300'
-              }`}
-            >
-              {lastLimboCrash !== null ? `${lastLimboCrash.toFixed(2)}x` : `${limboTarget.toFixed(2)}x`}
-            </div>
-
-            {/* Target Progress Bar */}
-            <div className="max-w-sm mx-auto space-y-1.5">
-              <div className="h-2 rounded-full bg-white/10 overflow-hidden border border-white/10">
-                <div
-                  className={`h-full transition-all duration-300 ${
-                    lastLimboWon === true
-                      ? 'bg-emerald-400'
-                      : lastLimboWon === false
-                      ? 'bg-rose-500'
-                      : 'bg-gradient-to-r from-amber-400 to-orange-500'
-                  }`}
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      Math.max(8, Math.round(((lastLimboCrash ?? limboTarget) / Math.max(limboTarget, 1.1)) * 65))
-                    )}%`,
-                  }}
-                />
-              </div>
-              <div className="flex justify-between text-[10px] font-mono text-orange-200/75">
-                <span>1.00x</span>
-                <span>Target: {limboTarget.toFixed(2)}x</span>
-                <span>100.00x</span>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-              {[1.5, 2, 3, 5, 10, 25].map((t) => (
+        return (
+          <div className="rounded-2xl overflow-hidden bg-gradient-to-b from-[#0b1f1a] via-[#17120e] to-[#230c0c] border border-amber-400/40 p-4 sm:p-5 space-y-4 text-white shadow-2xl">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="px-3.5 py-1 rounded-full bg-gradient-to-r from-[#b91c1c] via-[#dc2626] to-[#ea580c] border border-amber-300/50 text-sm font-black tracking-wide shadow inline-flex items-center gap-1.5">
+                  <Snowflake className="w-3.5 h-3.5 text-amber-200" />
+                  LIMBO XMAS
+                </span>
                 <button
-                  key={t}
                   type="button"
-                  onClick={() => setLimboTarget(t)}
-                  className={`px-3 py-1 rounded-full font-mono text-xs font-bold cursor-pointer ${
-                    limboTarget === t ? 'bg-amber-400 text-slate-950' : 'bg-[#2B1209] text-orange-100 border border-orange-300/25'
+                  onClick={() => setShowHelpModal((v) => !v)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-bold cursor-pointer"
+                >
+                  <HelpCircle className="w-3.5 h-3.5" />
+                  Rules
+                </button>
+              </div>
+              <span className="font-mono font-bold text-xs tabular-nums text-amber-200">
+                Win Chance: {Math.min(95, 96 / limboTarget).toFixed(2)}%
+              </span>
+            </div>
+
+            {showHelpModal && (
+              <div className="p-3 rounded-xl bg-[#0b1915] border border-amber-300/25 text-xs text-amber-100 leading-relaxed">
+                Set your target multiplier (<strong>1.10x – 100x</strong>) and launch Santa&apos;s golden sleigh. If the sleigh climbs past the glowing dashed target line, you win <strong>Stake × Target</strong>!
+              </div>
+            )}
+
+            {/* History Multiplier Pill Strip */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar px-3 py-2 rounded-xl bg-black/45 border border-amber-300/20">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-200/80 shrink-0 mr-1">
+                Flights
+              </span>
+              {limboHistory.length === 0 ? (
+                <span className="text-[11px] font-mono text-emerald-100/50">
+                  Launch Santa&apos;s sleigh to see flight multipliers
+                </span>
+              ) : (
+                limboHistory.map((h, i) => (
+                  <span
+                    key={i}
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-bold tabular-nums shrink-0 border ${
+                      h.won
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                        : 'bg-rose-500/20 text-rose-300 border-rose-400/40'
+                    }`}
+                  >
+                    {h.mult.toFixed(2)}x
+                  </span>
+                ))
+              )}
+            </div>
+
+            {/* Christmas Aviator-Style Flying Sky Stage */}
+            <div className="relative rounded-2xl overflow-hidden border border-amber-400/35 bg-gradient-to-b from-[#071521] via-[#0e2720] to-[#2b0f10] shadow-[inset_0_8px_36px_rgba(0,0,0,0.72)]">
+              <svg
+                viewBox="0 0 440 216"
+                className="w-full h-56 sm:h-64 block select-none"
+                role="img"
+                aria-label="Limbo Christmas Flying Multiplier Stage"
+              >
+                <defs>
+                  <linearGradient id="limboXmasGoldFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.45" />
+                    <stop offset="100%" stopColor="#ea580c" stopOpacity="0.03" />
+                  </linearGradient>
+                  <linearGradient id="limboXmasWinFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#10b981" stopOpacity="0.48" />
+                    <stop offset="100%" stopColor="#047857" stopOpacity="0.05" />
+                  </linearGradient>
+                  <linearGradient id="limboXmasCrashFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.48" />
+                    <stop offset="100%" stopColor="#881337" stopOpacity="0.04" />
+                  </linearGradient>
+                  <radialGradient id="limboMoonGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="#fef3c7" stopOpacity="0.95" />
+                    <stop offset="65%" stopColor="#fde68a" stopOpacity="0.35" />
+                    <stop offset="100%" stopColor="#fde68a" stopOpacity="0" />
+                  </radialGradient>
+                </defs>
+
+                {/* Full moon glow */}
+                <circle cx="380" cy="44" r="34" fill="url(#limboMoonGlow)" />
+                <circle cx="380" cy="44" r="14" fill="#fef9c3" opacity="0.92" />
+
+                {/* Twinkling festive stars */}
+                {[
+                  [28, 28], [76, 52], [134, 24], [198, 42], [254, 18], [318, 36], [420, 68],
+                ].map(([sx, sy], idx) => (
+                  <circle key={idx} cx={sx} cy={sy} r={idx % 2 === 0 ? 1.5 : 1.1} fill="#fef08a">
+                    <animate
+                      attributeName="opacity"
+                      values="0.35;1;0.35"
+                      dur={`${2.2 + (idx % 3) * 0.8}s`}
+                      repeatCount="indefinite"
+                    />
+                  </circle>
+                ))}
+
+                {/* Drifting snow particles */}
+                {snowflakes.map((sf, idx) => (
+                  <circle key={idx} cx={sf.x} cy={-10} r={sf.s} fill="#ffffff" opacity={sf.o}>
+                    <animate
+                      attributeName="cy"
+                      values="-10;222"
+                      dur={`${sf.d}s`}
+                      begin={`${-(idx * 0.6)}s`}
+                      repeatCount="indefinite"
+                    />
+                    <animate
+                      attributeName="cx"
+                      values={`${sf.x};${sf.x - 16};${sf.x + 10};${sf.x}`}
+                      dur={`${sf.d}s`}
+                      repeatCount="indefinite"
+                    />
+                  </circle>
+                ))}
+
+                {/* Festive garland lights along top */}
+                <path
+                  d="M0 10 Q110 22 220 10 T440 10"
+                  fill="none"
+                  stroke="#064e3b"
+                  strokeWidth="2"
+                />
+                {[28, 76, 128, 178, 226, 274, 326, 376, 418].map((lx, idx) => (
+                  <circle
+                    key={lx}
+                    cx={lx}
+                    cy={idx % 2 === 0 ? 15 : 12}
+                    r="3.2"
+                    fill={idx % 3 === 0 ? '#ef4444' : idx % 3 === 1 ? '#fbbf24' : '#34d399'}
+                  >
+                    <animate
+                      attributeName="opacity"
+                      values="0.55;1;0.55"
+                      dur={`${1.5 + (idx % 3) * 0.4}s`}
+                      repeatCount="indefinite"
+                    />
+                  </circle>
+                ))}
+
+                {/* Horizontal Target Multiplier Dashed Line */}
+                <line
+                  x1="16"
+                  y1={targetHeightY}
+                  x2="424"
+                  y2={targetHeightY}
+                  stroke={hasCrossedTarget ? '#34d399' : '#fbbf24'}
+                  strokeWidth={hasCrossedTarget ? '2.2' : '1.5'}
+                  strokeDasharray="6 5"
+                  opacity="0.88"
+                />
+                <rect
+                  x="16"
+                  y={targetHeightY - 19}
+                  width="98"
+                  height="17"
+                  rx="8.5"
+                  fill={hasCrossedTarget ? '#065f46' : '#78350f'}
+                  stroke={hasCrossedTarget ? '#34d399' : '#fbbf24'}
+                  strokeWidth="1"
+                />
+                <text
+                  x="65"
+                  y={targetHeightY - 7}
+                  textAnchor="middle"
+                  fill={hasCrossedTarget ? '#a7f3d0' : '#fef08a'}
+                  fontSize="9.5"
+                  fontWeight="800"
+                  fontFamily="monospace"
+                >
+                  TARGET {limboTarget.toFixed(2)}x
+                </text>
+
+                {/* Snowy pine tree horizon silhouettes */}
+                <path
+                  d="M0 216 L0 184 Q90 170 190 182 T440 180 L440 216 Z"
+                  fill="#0b1f18"
+                />
+                {[24, 62, 118, 295, 342, 398, 424].map((tx, idx) => {
+                  const h = idx % 2 === 0 ? 28 : 20;
+                  const base = 186;
+                  return (
+                    <g key={tx} opacity="0.85">
+                      <polygon
+                        points={`${tx},${base - h} ${tx - 11},${base} ${tx + 11},${base}`}
+                        fill="#064e3b"
+                      />
+                      <polygon
+                        points={`${tx},${base - h} ${tx - 5},${base - h + 10} ${tx + 5},${base - h + 10}`}
+                        fill="#e2e8f0"
+                        opacity="0.7"
+                      />
+                    </g>
+                  );
+                })}
+                <line x1="0" y1="184" x2="440" y2="184" stroke="#e2e8f0" strokeWidth="1.2" opacity="0.3" />
+
+                {/* Flight Curve Area + Glowing Arc */}
+                {limboPhase !== 'idle' && (
+                  <>
+                    <path
+                      d={`M 32 ${baseHeightY} Q ${ctrlX} ${ctrlY} ${flyX} ${flyY} L ${flyX} ${baseHeightY} Z`}
+                      fill={`url(#${fillGradId})`}
+                    />
+                    <path
+                      d={`M 32 ${baseHeightY} Q ${ctrlX} ${ctrlY} ${flyX} ${flyY}`}
+                      fill="none"
+                      stroke={trailColor}
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                    />
+                    {/* Sparkling exhaust behind sleigh */}
+                    <circle cx={flyX - 16} cy={flyY + 5} r="2.6" fill="#fef08a" opacity="0.9" />
+                    <circle cx={flyX - 27} cy={flyY + 11} r="1.9" fill="#fb923c" opacity="0.75" />
+                    <circle cx={flyX - 37} cy={flyY + 16} r="1.4" fill="#fde68a" opacity="0.6" />
+                  </>
+                )}
+
+                {/* Flying Santa Sleigh Icon */}
+                <g transform={`translate(${flyX}, ${flyY}) rotate(${angleDeg})`}>
+                  {/* Glow aura */}
+                  <circle cx="0" cy="0" r="19" fill={trailColor} opacity="0.24" />
+                  {/* Sleigh runners */}
+                  <path
+                    d="M-17 10 L13 10 Q18 10 18 5"
+                    fill="none"
+                    stroke="#fbbf24"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                  />
+                  {/* Sleigh body */}
+                  <path
+                    d="M-15 6 L-12 -3 L4 -3 L10 6 Z"
+                    fill="#dc2626"
+                    stroke="#fde68a"
+                    strokeWidth="1.2"
+                  />
+                  {/* Gift sack */}
+                  <circle cx="-8" cy="-6" r="5" fill="#16a34a" stroke="#fde68a" strokeWidth="1" />
+                  {/* Santa silhouette + hat */}
+                  <circle cx="1" cy="-8" r="4.2" fill="#fee2e2" />
+                  <path d="M-3 -10 L1 -17 L6 -10 Z" fill="#dc2626" />
+                  <circle cx="1.5" cy="-17" r="1.7" fill="#ffffff" />
+                  {/* Front star headlight */}
+                  <polygon
+                    points="15,-2 22,-5 17,0 22,3 15,2"
+                    fill="#fef08a"
+                    opacity={isFlying ? 1 : 0.75}
+                  />
+                </g>
+
+                {/* Crash burst ring */}
+                {limboPhase === 'crashed' && (
+                  <circle
+                    cx={flyX}
+                    cy={flyY}
+                    r="24"
+                    fill="none"
+                    stroke="#fb7185"
+                    strokeWidth="2.5"
+                    strokeDasharray="4 4"
+                    opacity="0.9"
+                  />
+                )}
+              </svg>
+
+              {/* Centered Live Multiplier Overlay */}
+              <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center -mt-4 px-3">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-200/90 drop-shadow">
+                  {limboPhase === 'flying' ? (
+                    <>
+                      <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                      <span>Sleigh Climbing...</span>
+                    </>
+                  ) : limboPhase === 'won' ? (
+                    <span className="text-emerald-300">TARGET CLEARED · WIN!</span>
+                  ) : limboPhase === 'crashed' ? (
+                    <span className="text-rose-300">FLEW AWAY</span>
+                  ) : (
+                    <>
+                      <Flame className="w-3.5 h-3.5 text-amber-400" />
+                      <span>Ready to Launch</span>
+                    </>
+                  )}
+                </div>
+
+                <div
+                  className={`text-5xl sm:text-6xl font-black font-mono tabular-nums tracking-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)] ${
+                    limboPhase === 'won'
+                      ? 'text-emerald-300'
+                      : limboPhase === 'crashed'
+                      ? 'text-rose-400'
+                      : hasCrossedTarget
+                      ? 'text-emerald-300'
+                      : 'text-amber-300'
                   }`}
                 >
-                  {t}x
+                  {limboPhase === 'idle'
+                    ? `${limboTarget.toFixed(2)}x`
+                    : `${limboDisplayMult.toFixed(2)}x`}
+                </div>
+              </div>
+
+              {/* Quick target multiplier presets along bottom of stage */}
+              <div className="relative z-10 px-3 pb-3 pt-1 flex flex-wrap items-center justify-center gap-1.5 bg-gradient-to-t from-black/60 to-transparent">
+                {[1.5, 2, 3, 5, 10, 25].map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    disabled={isFlying}
+                    onClick={() => setLimboTarget(t)}
+                    className={`px-3 py-1 rounded-full font-mono text-xs font-bold cursor-pointer transition-colors ${
+                      limboTarget === t
+                        ? 'bg-amber-400 text-slate-950 shadow'
+                        : 'bg-black/50 text-amber-100 border border-amber-300/30 hover:border-amber-300'
+                    }`}
+                  >
+                    {t}x
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="bg-[#0e1d17] border border-amber-300/25 rounded-xl p-3">
+                <label className="text-amber-200 font-bold block mb-1">Target Multiplier</label>
+                <input
+                  type="number"
+                  min={1.1}
+                  max={100}
+                  step={0.1}
+                  disabled={isFlying}
+                  value={limboTarget}
+                  onChange={(e) => setLimboTarget(Math.max(1.1, Math.min(100, Number(e.target.value) || 2)))}
+                  className="w-full px-3 py-2 rounded-lg bg-black/40 border border-amber-300/30 font-mono font-bold text-white focus:outline-none"
+                />
+              </div>
+              <div className="bg-[#0e1d17] border border-amber-300/25 rounded-xl p-3 flex flex-col justify-center">
+                <div className="text-amber-200 font-bold">Potential Win</div>
+                <div className="text-lg font-mono font-black text-emerald-300 mt-0.5 tabular-nums">
+                  ₹{(stake * limboTarget).toFixed(2)}
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-[#120b09] border border-amber-300/25 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2 bg-[#2b120c] border border-amber-300/25 rounded-full px-3 py-1">
+                <div className="pr-1">
+                  <div className="text-[9px] text-amber-200 leading-none">Bet INR</div>
+                  <div className="flex items-center">
+                    <span className="text-[10px] font-bold text-amber-200 mr-0.5">₹</span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min={10}
+                      max={100000}
+                      step="any"
+                      disabled={busy || isFlying}
+                      value={stake || ''}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        if (raw === '') {
+                          setStake(0);
+                          return;
+                        }
+                        const parsed = Number(raw);
+                        if (Number.isFinite(parsed) && parsed >= 0) {
+                          setStake(Math.min(100000, parsed));
+                        }
+                      }}
+                      onBlur={() => setStake((v) => (v < 10 ? 10 : Number(v.toFixed(2))))}
+                      aria-label="Limbo bet amount"
+                      className="w-16 bg-transparent font-mono font-bold text-xs text-white outline-none tabular-nums"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy || isFlying}
+                  onClick={() => setStake((v) => Math.max(10, v - 10))}
+                  className="w-7 h-7 rounded-full bg-[#b91c1c] flex items-center justify-center cursor-pointer"
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || isFlying}
+                  onClick={() => setShowCoinPresets((v) => !v)}
+                  className="w-7 h-7 rounded-full bg-[#b91c1c] flex items-center justify-center cursor-pointer"
+                >
+                  <Coins className="w-3.5 h-3.5 text-amber-300" />
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || isFlying}
+                  onClick={() => setStake((v) => Math.min(100000, (v < 10 ? 0 : v) + 10))}
+                  className="w-7 h-7 rounded-full bg-[#b91c1c] flex items-center justify-center cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                disabled={busy || isFlying}
+                onClick={() => void handlePlayLimbo()}
+                className="flex-1 sm:flex-none px-12 py-3 rounded-full bg-gradient-to-b from-emerald-400 to-emerald-600 text-white font-black text-sm shadow-lg cursor-pointer disabled:opacity-60 hover:brightness-105"
+              >
+                {isFlying ? 'FLYING...' : `FLY (${limboTarget.toFixed(2)}x)`}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {[10, 30, 50, 100, 300, 500, 1000].map((amt) => (
+                <button
+                  key={amt}
+                  type="button"
+                  disabled={isFlying}
+                  onClick={() => setStake(amt)}
+                  className={`px-3 py-1 rounded-full font-mono text-xs font-bold cursor-pointer ${
+                    stake === amt
+                      ? 'bg-amber-400 text-slate-950'
+                      : 'bg-[#120b09] text-amber-100 border border-amber-300/25'
+                  }`}
+                >
+                  ₹{amt}
                 </button>
               ))}
             </div>
           </div>
-
-          <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="bg-[#1C0B05] border border-orange-300/20 rounded-xl p-3">
-              <label className="text-orange-200 font-bold block mb-1">Target Multiplier</label>
-              <input
-                type="number"
-                min={1.1}
-                max={100}
-                step={0.1}
-                value={limboTarget}
-                onChange={(e) => setLimboTarget(Math.max(1.1, Math.min(100, Number(e.target.value) || 2)))}
-                className="w-full px-3 py-2 rounded-lg bg-[#2B1209] border border-orange-300/30 font-mono font-bold text-white focus:outline-none"
-              />
-            </div>
-            <div className="bg-[#1C0B05] border border-orange-300/20 rounded-xl p-3 flex flex-col justify-center">
-              <div className="text-orange-200 font-bold">Potential Win</div>
-              <div className="text-lg font-mono font-black text-amber-300 mt-0.5 tabular-nums">
-                ₹{(stake * limboTarget).toFixed(2)}
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-[#1C0B05] border border-orange-300/20 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2 bg-[#33140A] border border-orange-300/25 rounded-full px-3 py-1">
-              <div className="pr-1">
-                <div className="text-[9px] text-orange-200 leading-none">Bet INR</div>
-                <div className="flex items-center">
-                  <span className="text-[10px] font-bold text-orange-200 mr-0.5">₹</span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min={10}
-                    max={100000}
-                    step="any"
-                    disabled={busy}
-                    value={stake || ''}
-                    onChange={(e) => {
-                      const raw = e.target.value;
-                      if (raw === '') {
-                        setStake(0);
-                        return;
-                      }
-                      const parsed = Number(raw);
-                      if (Number.isFinite(parsed) && parsed >= 0) {
-                        setStake(Math.min(100000, parsed));
-                      }
-                    }}
-                    onBlur={() => setStake((v) => (v < 10 ? 10 : Number(v.toFixed(2))))}
-                    aria-label="Limbo bet amount"
-                    className="w-16 bg-transparent font-mono font-bold text-xs text-white outline-none tabular-nums"
-                  />
-                </div>
-              </div>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setStake((v) => Math.max(10, v - 10))}
-                className="w-7 h-7 rounded-full bg-[#C2410C] flex items-center justify-center cursor-pointer"
-              >
-                <Minus className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setShowCoinPresets((v) => !v)}
-                className="w-7 h-7 rounded-full bg-[#C2410C] flex items-center justify-center cursor-pointer"
-              >
-                <Coins className="w-3.5 h-3.5 text-amber-300" />
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setStake((v) => Math.min(100000, (v < 10 ? 0 : v) + 10))}
-                className="w-7 h-7 rounded-full bg-[#C2410C] flex items-center justify-center cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void handlePlayLimbo()}
-              className="flex-1 sm:flex-none px-12 py-3 rounded-full bg-gradient-to-b from-emerald-400 to-emerald-600 text-white font-black text-sm shadow-lg cursor-pointer"
-            >
-              BET ({limboTarget.toFixed(2)}x)
-            </button>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {[10, 30, 50, 100, 300, 500, 1000].map((amt) => (
-              <button
-                key={amt}
-                type="button"
-                onClick={() => setStake(amt)}
-                className={`px-3 py-1 rounded-full font-mono text-xs font-bold cursor-pointer ${
-                  stake === amt ? 'bg-amber-400 text-slate-950' : 'bg-[#1C0B05] text-orange-100 border border-orange-300/25'
-                }`}
-              >
-                ₹{amt}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ====================================================== */}
       {/* 4. EXACT KERALA LOTTERY (Screenshots 02-07-54..02-09-18)*/}

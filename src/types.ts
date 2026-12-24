@@ -51,6 +51,7 @@ export interface DepositRecord {
   amount: number;
   bonusAmount: number;
   bonusClaimRequested?: boolean;
+  bonusOptOut?: boolean;
   totalCredited: number;
   referenceId: string;
   status: 'Completed' | 'Pending' | 'Rejected' | 'Cancelled';
@@ -416,8 +417,13 @@ export interface TransactionItem {
 
 export interface ReferralEntry {
   uid: string;
+  uidNumber?: string;
   fullName: string;
   bonusEarned: number;
+  totalApprovedDeposits?: number;
+  totalWagered?: number;
+  qualifiedValidSubordinate?: boolean;
+  vipLevel?: number;
   joinedAt?: unknown;
   joinedAtMs?: number;
 }

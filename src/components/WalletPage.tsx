@@ -188,6 +188,7 @@ export function WalletPage({
   const [depMethod, setDepMethod] = useState<'UPI' | 'CRYPTO'>('UPI');
   const [upiApp, setUpiApp] = useState<'PhonePe' | 'GPay'>('PhonePe');
   const [depAmount, setDepAmount] = useState<string>('300');
+  const [withDepositBonus, setWithDepositBonus] = useState<boolean>(true);
   const [checkoutOpen, setCheckoutOpen] = useState<boolean>(false);
   const [orderSecondsLeft, setOrderSecondsLeft] = useState<number>(900);
   const [cryptoOrderNo, setCryptoOrderNo] = useState<string>('');
@@ -342,6 +343,7 @@ export function WalletPage({
         body: JSON.stringify({
           amount: numAmount,
           bonusClaimRequested: false,
+          bonusOptOut: !withDepositBonus,
         }),
       });
       const orderData = (await orderResp.json()) as {
@@ -462,6 +464,7 @@ export function WalletPage({
           amount: numAmount,
           referenceId: cleanRef,
           bonusClaimRequested: false,
+          bonusOptOut: !withDepositBonus,
         }),
       });
       const data = (await resp.json()) as {
@@ -731,6 +734,11 @@ export function WalletPage({
   }, [mergedLedgerRows, statusFilter, searchTerm]);
 
   const numericDepAmount = Number(depAmount) || 0;
+  const rawTierBonus = getDepositBonusForAmount(numericDepAmount);
+  const selectedDepositBonus = withDepositBonus ? rawTierBonus : 0;
+  const estimatedTotalCredit = numericDepAmount >= 100 ? Number((numericDepAmount + selectedDepositBonus).toFixed(2)) : 0;
+  const estimatedWagerAdded = numericDepAmount >= 100 ? Number((numericDepAmount + selectedDepositBonus).toFixed(2)) : 0;
+  const wagerLeft = Math.max(0, Number(((user.wagerRequired || 0) - (user.totalWagered || 0)).toFixed(2)));
   const usdtAmount = (numericDepAmount / Math.max(1, paymentConfig.usdtRateInr)).toFixed(2);
   const usdtDepositAddress =
     paymentConfig.usdtTrc20Address || '0xe6583E5874F9A52a4A622F8b28Ba6fFB9E8f79Ec';
@@ -921,13 +929,19 @@ export function WalletPage({
                     <span className="text-xs font-bold">
                       ₹{amt >= 1000 ? `${amt / 1000}K` : amt}
                     </span>
-                    <span
-                      className={`text-[10px] font-bold leading-none ${
-                        selected ? 'text-amber-100' : 'text-emerald-700'
-                      }`}
-                    >
-                      +₹{tierBonus.toLocaleString()}
-                    </span>
+                      <span
+                        className={`text-[10px] font-bold leading-none ${
+                          !withDepositBonus
+                            ? selected
+                              ? 'text-orange-100/75'
+                              : 'text-slate-400'
+                            : selected
+                            ? 'text-amber-100'
+                            : 'text-emerald-700'
+                        }`}
+                      >
+                        {withDepositBonus ? `+₹${tierBonus.toLocaleString()}` : 'No bonus'}
+                      </span>
                   </button>
                 );
               })}
@@ -948,14 +962,73 @@ export function WalletPage({
               />
             </div>
 
-            {getDepositBonusForAmount(numericDepAmount) > 0 && (
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold">
-                  Deposit Bonus Included (+₹{getDepositBonusForAmount(numericDepAmount).toLocaleString()}):
-                </span>
-                <span className="font-mono font-bold text-emerald-800 tabular-nums">
-                  ₹{numericDepAmount.toLocaleString()} + ₹{getDepositBonusForAmount(numericDepAmount).toLocaleString()} = ₹{(numericDepAmount + getDepositBonusForAmount(numericDepAmount)).toLocaleString()}
-                </span>
+            {/* Bonus Option Toggle: With Deposit Bonus vs Without Bonus */}
+            <div className="space-y-2.5">
+              <div className="text-xs font-semibold text-slate-700">Choose Deposit Bonus Option</div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setWithDepositBonus(true)}
+                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                    withDepositBonus
+                      ? 'bg-emerald-50 border-emerald-500 ring-1 ring-emerald-400 text-emerald-950 shadow-xs'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-xs font-extrabold">With Deposit Bonus</span>
+                    <span className="text-[11px] font-mono font-black text-emerald-700 tabular-nums">
+                      +₹{rawTierBonus.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-emerald-800/80 mt-0.5">
+                    Extra bonus cash · 1× wager on total
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setWithDepositBonus(false)}
+                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                    !withDepositBonus
+                      ? 'bg-orange-50 border-orange-500 ring-1 ring-orange-400 text-orange-950 shadow-xs'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-xs font-extrabold">Without Bonus</span>
+                    <span className="text-[11px] font-mono font-bold text-orange-700">
+                      +₹0
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-orange-900/75 mt-0.5">
+                    Lower wager · Deposit amount only
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            {/* Pre-Deposit Wager & Credit Breakdown */}
+            {numericDepAmount >= 100 && (
+              <div className="grid grid-cols-2 gap-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="space-y-0.5">
+                  <div className="text-[11px] font-semibold text-slate-500">Total Credited</div>
+                  <div className="text-base font-mono font-black text-emerald-700 tabular-nums">
+                    ₹{estimatedTotalCredit.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <div className="text-[10px] font-mono text-slate-500 tabular-nums">
+                    ₹{numericDepAmount.toLocaleString()} + ₹{selectedDepositBonus.toLocaleString()} bonus
+                  </div>
+                </div>
+                <div className="space-y-0.5 border-l border-slate-200 pl-3">
+                  <div className="text-[11px] font-semibold text-slate-500">Wager Added After Deposit</div>
+                  <div className="text-base font-mono font-black text-amber-700 tabular-nums">
+                    ₹{estimatedWagerAdded.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <div className="text-[10px] text-slate-500 tabular-nums">
+                    Total wager left after: ₹{(wagerLeft + estimatedWagerAdded).toFixed(2)}
+                  </div>
+                </div>
               </div>
             )}
 
@@ -1210,6 +1283,23 @@ export function WalletPage({
             </div>
           </div>
 
+          <div className="grid grid-cols-2 gap-2 text-xs p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div>
+              <div className="text-[10px] font-semibold text-slate-500">
+                {withDepositBonus ? 'Credit (With Bonus)' : 'Credit (No Bonus)'}
+              </div>
+              <div className="font-mono font-black text-emerald-700 tabular-nums">
+                ₹{estimatedTotalCredit.toFixed(2)}
+              </div>
+            </div>
+            <div className="border-l border-slate-200 pl-3">
+              <div className="text-[10px] font-semibold text-slate-500">Wager Added</div>
+              <div className="font-mono font-black text-amber-700 tabular-nums">
+                ₹{estimatedWagerAdded.toFixed(2)}
+              </div>
+            </div>
+          </div>
+
           <div className="grid grid-cols-3 gap-3 pt-2">
             <button
               type="button"
@@ -1317,6 +1407,23 @@ export function WalletPage({
               placeholder="Paste TRC20 Transaction Hash..."
               className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono text-slate-900 focus:outline-none focus:border-orange-600"
             />
+            <div className="grid grid-cols-2 gap-2 text-xs p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div>
+                <div className="text-[10px] font-semibold text-slate-500">
+                  {withDepositBonus ? 'Credit (With Bonus)' : 'Credit (No Bonus)'}
+                </div>
+                <div className="font-mono font-black text-emerald-700 tabular-nums">
+                  ₹{estimatedTotalCredit.toFixed(2)}
+                </div>
+              </div>
+              <div className="border-l border-slate-200 pl-3">
+                <div className="text-[10px] font-semibold text-slate-500">Wager Added</div>
+                <div className="font-mono font-black text-amber-700 tabular-nums">
+                  ₹{estimatedWagerAdded.toFixed(2)}
+                </div>
+              </div>
+            </div>
+
             <button
               type="submit"
               disabled={depSubmitting}
@@ -1561,34 +1668,67 @@ export function WalletPage({
               />
             </div>
 
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-600">
-                Withdrawable balance{' '}
-                <strong className="text-slate-900 font-mono tabular-nums">₹{user.balance.toFixed(2)}</strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => setWdAmount(String(user.balance))}
-                className="px-4 py-1 rounded border border-orange-600 text-orange-700 hover:bg-orange-50 text-xs font-semibold cursor-pointer"
+            {/* Side-by-side Withdrawable Balance & Wager Amount Left */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-[11px] font-semibold text-slate-500 truncate">Withdrawable balance</div>
+                  <div className="text-base font-mono font-black text-slate-900 tabular-nums">
+                    ₹{user.balance.toFixed(2)}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setWdAmount(String(user.balance))}
+                  className="px-3 py-1 rounded-lg border border-orange-600 text-orange-700 hover:bg-orange-50 text-xs font-bold cursor-pointer shrink-0"
+                >
+                  All
+                </button>
+              </div>
+
+              <div
+                className={`p-3 rounded-xl border ${
+                  wagerLeft > 0
+                    ? 'bg-amber-50 border-amber-300'
+                    : 'bg-emerald-50 border-emerald-300'
+                }`}
               >
-                All
-              </button>
+                <div className={`text-[11px] font-semibold truncate ${wagerLeft > 0 ? 'text-amber-800' : 'text-emerald-800'}`}>
+                  Wager amount left
+                </div>
+                <div className="flex items-baseline justify-between gap-1.5">
+                  <span
+                    className={`text-base font-mono font-black tabular-nums ${
+                      wagerLeft > 0 ? 'text-amber-900' : 'text-emerald-700'
+                    }`}
+                  >
+                    ₹{wagerLeft.toFixed(2)}
+                  </span>
+                  <span
+                    className={`text-[10px] font-bold shrink-0 ${
+                      wagerLeft > 0 ? 'text-amber-700' : 'text-emerald-600'
+                    }`}
+                  >
+                    {wagerLeft > 0 ? 'Pending' : 'Ready'}
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between text-xs pt-0.5">
               <span className="text-slate-600">Withdrawal amount received</span>
               <span className="font-mono font-bold text-orange-700 tabular-nums">
                 ₹{(Number(wdAmount) || 0).toFixed(2)}
               </span>
             </div>
 
-            {(user.wagerRequired || 0) > (user.totalWagered || 0) && (
+            {wagerLeft > 0 && (
               <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
                 <div className="font-bold text-amber-800">Wager Requirement Active</div>
                 <div>
                   Need to bet{' '}
-                  <span className="font-mono font-bold text-slate-900">
-                    ₹{((user.wagerRequired || 0) - (user.totalWagered || 0)).toFixed(2)}
+                  <span className="font-mono font-bold text-slate-900 tabular-nums">
+                    ₹{wagerLeft.toFixed(2)}
                   </span>{' '}
                   more across games before withdrawing.
                 </div>
