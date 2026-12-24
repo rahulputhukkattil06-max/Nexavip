@@ -14,6 +14,7 @@ import {
   ShieldAlert,
   Wallet,
 } from 'lucide-react';
+import { SupportChat } from './SupportChat';
 import {
   AppearanceSettings,
   BeneficiaryInfo,
@@ -171,6 +172,8 @@ export function SelfServicePage({
           </div>
         </div>
       </div>
+
+      <SupportChat phoneToken={phoneToken} />
 
       {/* Direct @maharajgamessupport Telegram Support Box */}
       <div className="bg-white border border-orange-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">

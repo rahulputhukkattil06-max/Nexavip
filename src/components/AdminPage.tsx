@@ -22,6 +22,7 @@ import {
   KeyRound,
   Link2,
   Lock,
+  MessageSquare,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -77,12 +78,13 @@ import {
   resolvePublicAppOrigin,
 } from '../utils/appDomain';
 import { WinGoTrackerTab } from './WinGoTrackerTab';
+import { SupportInboxTab } from './SupportInboxTab';
 
 interface AdminPageProps {
   onReloadPublicData: () => Promise<void>;
 }
 
-type AdminTab = 'overview' | 'wingo' | 'history365' | 'members' | 'auth' | 'deposits' | 'withdrawals' | 'gifts' | 'receivers';
+type AdminTab = 'overview' | 'wingo' | 'history365' | 'members' | 'auth' | 'deposits' | 'withdrawals' | 'gifts' | 'receivers' | 'support';
 
 const ADMIN_TOKEN_STORAGE_KEY = 'maharaj_admin_token';
 
@@ -2121,6 +2123,7 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
               },
               { id: 'members', label: `Members (${users.length})`, icon: Users },
               { id: 'auth', label: `Login/Logout (${authLogs.length})`, icon: Activity },
+              { id: 'support', label: 'Support Inbox', icon: MessageSquare },
               { id: 'deposits', label: `Deposits (${pendingDeposits.length})`, icon: ArrowDownToLine },
               { id: 'withdrawals', label: `Withdrawals (${pendingWithdrawals.length})`, icon: ArrowUpFromLine },
               { id: 'gifts', label: `Gift Codes (${availableGifts.length})`, icon: Gift },
@@ -4260,6 +4263,8 @@ export function AdminPage({ onReloadPublicData }: AdminPageProps) {
 
       {/* OWNER-ONLY WINGO 1 MIN PREDICTION TRACKER */}
       {tab === 'wingo' && adminToken && <WinGoTrackerTab adminToken={adminToken} />}
+
+      {tab === 'support' && adminToken && <SupportInboxTab adminToken={adminToken} />}
 
       {/* DOMAIN, TELEGRAM CHANNELS, RAZORPAY, UPI & USDT RECEIVER SETTINGS + PASSWORD */}
       {tab === 'receivers' && (

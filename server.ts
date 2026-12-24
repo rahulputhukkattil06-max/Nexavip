@@ -7,7 +7,7 @@ import nodemailer from 'nodemailer';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
-import { Pool } from 'pg';
+import { Pool, type PoolClient } from 'pg';
 
 dotenv.config();
 
@@ -404,7 +404,11 @@ const DEFAULT_PAYMENT_CONFIG: StoredPlatformPaymentConfig = {
   supportId: '@maharajgamessupport',
   officialChannelUrl: 'https://t.me/maharajoffical',
   officialChannelId: '@maharajoffical',
-  customDomainUrl: (process.env.CUSTOM_DOMAIN_URL || 'https://maharajgames.online').trim().replace(/\/+$/, ''),
+  customDomainUrl: (
+    process.env.CUSTOM_DOMAIN_URL ||
+    process.env.RENDER_EXTERNAL_URL ||
+    'https://maharajgames.online'
+  ).trim().replace(/\/+$/, ''),
   shortGameUrl: 'https://tinyurl.com/28npyrta',
   shortDashboardUrl: 'https://tinyurl.com/2dncghqg',
   razorpayKeyId: '',
@@ -464,7 +468,7 @@ function getPublicPaymentConfig() {
   const activeDomain =
     (!isLegacyDomainUrl(storedDomain) ? storedDomain : '') ||
     (!isLegacyDomainUrl(envDomain) ? envDomain : '') ||
-    'https://maharajgames.online';
+    sanitizeCustomDomainUrl(process.env.RENDER_EXTERNAL_URL) || 'https://maharajgames.online';
   return {
     upiId: store.paymentConfig.upiId,
     upiMerchantName: store.paymentConfig.upiMerchantName,
@@ -1515,6 +1519,28 @@ async function initPostgresAndRestore(): Promise<void> {
         withdrawal_count INTEGER NOT NULL DEFAULT 0,
         saved_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      CREATE TABLE IF NOT EXISTS nexavip_support_conversations (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        user_uid_number TEXT NOT NULL,
+        category TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'answered', 'closed')),
+        last_message TEXT NOT NULL,
+        last_sender TEXT NOT NULL CHECK (last_sender IN ('member', 'staff')),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS nexavip_support_conversations_user_updated
+        ON nexavip_support_conversations (user_id, updated_at DESC);
+      CREATE TABLE IF NOT EXISTS nexavip_support_messages (
+        id TEXT PRIMARY KEY,
+        conversation_id TEXT NOT NULL REFERENCES nexavip_support_conversations(id) ON DELETE CASCADE,
+        sender TEXT NOT NULL CHECK (sender IN ('member', 'staff')),
+        body TEXT NOT NULL CHECK (char_length(body) BETWEEN 1 AND 2000),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS nexavip_support_messages_conversation_created
+        ON nexavip_support_messages (conversation_id, created_at);
     `);
     pgConnected = true;
     const res = await pgPool.query('SELECT payload, user_count FROM maharaj_store_state WHERE id = $1', ['live']);
@@ -2766,6 +2792,350 @@ async function startServer() {
       gameBets,
       paymentConfig: store.paymentConfig,
     });
+  });
+
+  // Support conversations are stored only in managed PostgreSQL, never in the
+  // local member-data JSON store. User endpoints are scoped to the signed-in UID.
+  app.get('/api/support/conversations', async (req, res) => {
+    const uid = verifyUserToken(req.headers.authorization);
+    if (!uid || !store.users[uid]) return res.status(401).json({ error: 'Unauthorized session.' });
+    if (!pgPool || !pgConnected) {
+      return res.status(503).json({ error: 'Secure support storage is unavailable. Please try again later.' });
+    }
+    try {
+      const result = await pgPool.query(
+        `SELECT id, category, status, last_message, last_sender,
+                (EXTRACT(EPOCH FROM created_at) * 1000)::bigint AS created_at_ms,
+                (EXTRACT(EPOCH FROM updated_at) * 1000)::bigint AS updated_at_ms
+         FROM nexavip_support_conversations
+         WHERE user_id = $1
+         ORDER BY updated_at DESC
+         LIMIT 20`,
+        [uid]
+      );
+      return res.json({
+        conversations: result.rows.map((row) => ({
+          id: row.id,
+          category: row.category,
+          status: row.status,
+          lastMessage: row.last_message,
+          lastSender: row.last_sender,
+          createdAtMs: Number(row.created_at_ms),
+          updatedAtMs: Number(row.updated_at_ms),
+        })),
+      });
+    } catch (error) {
+      console.error('[support] Unable to load member conversations:', error);
+      return res.status(503).json({ error: 'Unable to load support messages right now.' });
+    }
+  });
+
+  app.post('/api/support/conversations', async (req, res) => {
+    const uid = verifyUserToken(req.headers.authorization);
+    const user = uid ? store.users[uid] : undefined;
+    if (!uid || !user) return res.status(401).json({ error: 'Unauthorized session.' });
+    if (!pgPool || !pgConnected) {
+      return res.status(503).json({ error: 'Secure support storage is unavailable. Please try again later.' });
+    }
+    const categories = [
+      'Deposit not credited',
+      'Withdrawal issue',
+      'Game issue',
+      'Account help',
+      'Other',
+    ];
+    const category = req.body?.category;
+    const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+    if (typeof category !== 'string' || !categories.includes(category)) {
+      return res.status(400).json({ error: 'Choose a valid support category.' });
+    }
+    if (!message || message.length > 2000) {
+      return res.status(400).json({ error: 'Message must contain 1 to 2000 characters.' });
+    }
+
+    const conversationId = crypto.randomBytes(16).toString('hex');
+    const messageId = crypto.randomBytes(16).toString('hex');
+    let client: PoolClient | undefined;
+    try {
+      client = await pgPool.connect();
+      await client.query('BEGIN');
+      const recentMessages = await client.query(
+        `SELECT COUNT(*)::int AS count
+         FROM nexavip_support_messages m
+         JOIN nexavip_support_conversations c ON c.id = m.conversation_id
+         WHERE c.user_id = $1 AND m.sender = 'member'
+           AND m.created_at > NOW() - INTERVAL '30 seconds'`,
+        [uid]
+      );
+      if (Number(recentMessages.rows[0]?.count || 0) >= 5) {
+        await client.query('ROLLBACK');
+        return res.status(429).json({ error: 'Please wait a moment before starting another conversation.' });
+      }
+      await client.query(
+        `INSERT INTO nexavip_support_conversations
+           (id, user_id, user_uid_number, category, last_message, last_sender)
+         VALUES ($1, $2, $3, $4, $5, 'member')`,
+        [conversationId, uid, String(user.uidNumber || '').slice(0, 32), category, message]
+      );
+      await client.query(
+        `INSERT INTO nexavip_support_messages (id, conversation_id, sender, body)
+         VALUES ($1, $2, 'member', $3)`,
+        [messageId, conversationId, message]
+      );
+      await client.query('COMMIT');
+      return res.status(201).json({
+        conversation: {
+          id: conversationId,
+          category,
+          status: 'open',
+          lastMessage: message,
+          lastSender: 'member',
+          createdAtMs: Date.now(),
+          updatedAtMs: Date.now(),
+        },
+      });
+    } catch (error) {
+      if (client) {
+        await client.query('ROLLBACK').catch((rollbackError) => {
+          console.error('[support] Unable to roll back conversation creation:', rollbackError);
+        });
+      }
+      console.error('[support] Unable to create conversation:', error);
+      return res.status(503).json({ error: 'Unable to start a support conversation right now.' });
+    } finally {
+      client?.release();
+    }
+  });
+
+  app.get('/api/support/conversations/:conversationId/messages', async (req, res) => {
+    const uid = verifyUserToken(req.headers.authorization);
+    if (!uid || !store.users[uid]) return res.status(401).json({ error: 'Unauthorized session.' });
+    if (!pgPool || !pgConnected) {
+      return res.status(503).json({ error: 'Secure support storage is unavailable. Please try again later.' });
+    }
+    try {
+      const result = await pgPool.query(
+        `SELECT m.id, m.sender, m.body,
+                (EXTRACT(EPOCH FROM m.created_at) * 1000)::bigint AS created_at_ms
+         FROM (
+           SELECT id, conversation_id, sender, body, created_at
+           FROM nexavip_support_messages
+           WHERE conversation_id = $1
+           ORDER BY created_at DESC
+           LIMIT 100
+         ) m
+         JOIN nexavip_support_conversations c ON c.id = m.conversation_id
+         WHERE c.id = $1 AND c.user_id = $2
+         ORDER BY m.created_at ASC
+         `,
+        [req.params.conversationId, uid]
+      );
+      if (result.rows.length === 0) {
+        const ownsConversation = await pgPool.query(
+          'SELECT 1 FROM nexavip_support_conversations WHERE id = $1 AND user_id = $2',
+          [req.params.conversationId, uid]
+        );
+        if (ownsConversation.rowCount === 0) return res.status(404).json({ error: 'Conversation not found.' });
+      }
+      return res.json({
+        messages: result.rows.map((row) => ({
+          id: row.id,
+          sender: row.sender,
+          body: row.body,
+          createdAtMs: Number(row.created_at_ms),
+        })),
+      });
+    } catch (error) {
+      console.error('[support] Unable to load conversation messages:', error);
+      return res.status(503).json({ error: 'Unable to load support messages right now.' });
+    }
+  });
+
+  app.post('/api/support/conversations/:conversationId/messages', async (req, res) => {
+    const uid = verifyUserToken(req.headers.authorization);
+    if (!uid || !store.users[uid]) return res.status(401).json({ error: 'Unauthorized session.' });
+    if (!pgPool || !pgConnected) {
+      return res.status(503).json({ error: 'Secure support storage is unavailable. Please try again later.' });
+    }
+    const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+    if (!message || message.length > 2000) {
+      return res.status(400).json({ error: 'Message must contain 1 to 2000 characters.' });
+    }
+    let client: PoolClient | undefined;
+    try {
+      client = await pgPool.connect();
+      await client.query('BEGIN');
+      const conversation = await client.query(
+        'SELECT id FROM nexavip_support_conversations WHERE id = $1 AND user_id = $2 FOR UPDATE',
+        [req.params.conversationId, uid]
+      );
+      if (conversation.rowCount === 0) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: 'Conversation not found.' });
+      }
+      const recentMessages = await client.query(
+        `SELECT COUNT(*)::int AS count
+         FROM nexavip_support_messages m
+         JOIN nexavip_support_conversations c ON c.id = m.conversation_id
+         WHERE c.user_id = $1 AND m.sender = 'member'
+           AND m.created_at > NOW() - INTERVAL '30 seconds'`,
+        [uid]
+      );
+      if (Number(recentMessages.rows[0]?.count || 0) >= 5) {
+        await client.query('ROLLBACK');
+        return res.status(429).json({ error: "You've sent several messages recently. Please wait a moment." });
+      }
+      const messageId = crypto.randomBytes(16).toString('hex');
+      await client.query(
+        `INSERT INTO nexavip_support_messages (id, conversation_id, sender, body)
+         VALUES ($1, $2, 'member', $3)`,
+        [messageId, req.params.conversationId, message]
+      );
+      await client.query(
+        `UPDATE nexavip_support_conversations
+         SET last_message = $2, last_sender = 'member', status = 'open', updated_at = NOW()
+         WHERE id = $1`,
+        [req.params.conversationId, message]
+      );
+      await client.query('COMMIT');
+      return res.status(201).json({ ok: true });
+    } catch (error) {
+      if (client) {
+        await client.query('ROLLBACK').catch((rollbackError) => {
+          console.error('[support] Unable to roll back member message:', rollbackError);
+        });
+      }
+      console.error('[support] Unable to send member message:', error);
+      return res.status(503).json({ error: 'Unable to send your message right now.' });
+    } finally {
+      client?.release();
+    }
+  });
+
+  app.get('/api/admin/support/conversations', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ error: 'Unauthorized admin session.' });
+    }
+    if (!pgPool || !pgConnected) {
+      return res.status(503).json({ error: 'Secure support storage is unavailable.' });
+    }
+    try {
+      const result = await pgPool.query(
+        `SELECT id, user_uid_number, category, status, last_message, last_sender,
+                (EXTRACT(EPOCH FROM created_at) * 1000)::bigint AS created_at_ms,
+                (EXTRACT(EPOCH FROM updated_at) * 1000)::bigint AS updated_at_ms
+         FROM nexavip_support_conversations
+         ORDER BY CASE WHEN status = 'open' THEN 0 ELSE 1 END, updated_at DESC
+         LIMIT 100`
+      );
+      return res.json({
+        conversations: result.rows.map((row) => ({
+          id: row.id,
+          userUidNumber: row.user_uid_number,
+          category: row.category,
+          status: row.status,
+          lastMessage: row.last_message,
+          lastSender: row.last_sender,
+          createdAtMs: Number(row.created_at_ms),
+          updatedAtMs: Number(row.updated_at_ms),
+        })),
+      });
+    } catch (error) {
+      console.error('[support] Unable to load admin inbox:', error);
+      return res.status(503).json({ error: 'Unable to load the support inbox right now.' });
+    }
+  });
+
+  app.get('/api/admin/support/conversations/:conversationId/messages', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ error: 'Unauthorized admin session.' });
+    }
+    if (!pgPool || !pgConnected) {
+      return res.status(503).json({ error: 'Secure support storage is unavailable.' });
+    }
+    try {
+      const result = await pgPool.query(
+        `SELECT id, sender, body,
+                (EXTRACT(EPOCH FROM created_at) * 1000)::bigint AS created_at_ms
+         FROM (
+           SELECT id, sender, body, created_at
+           FROM nexavip_support_messages
+           WHERE conversation_id = $1
+           ORDER BY created_at DESC
+           LIMIT 100
+         ) messages
+         ORDER BY created_at ASC`,
+        [req.params.conversationId]
+      );
+      if (result.rows.length === 0) {
+        const exists = await pgPool.query(
+          'SELECT 1 FROM nexavip_support_conversations WHERE id = $1',
+          [req.params.conversationId]
+        );
+        if (exists.rowCount === 0) return res.status(404).json({ error: 'Conversation not found.' });
+      }
+      return res.json({
+        messages: result.rows.map((row) => ({
+          id: row.id,
+          sender: row.sender,
+          body: row.body,
+          createdAtMs: Number(row.created_at_ms),
+        })),
+      });
+    } catch (error) {
+      console.error('[support] Unable to load admin conversation:', error);
+      return res.status(503).json({ error: 'Unable to load support messages right now.' });
+    }
+  });
+
+  app.post('/api/admin/support/conversations/:conversationId/messages', async (req, res) => {
+    if (!verifyAdminToken(req.headers.authorization)) {
+      return res.status(401).json({ error: 'Unauthorized admin session.' });
+    }
+    if (!pgPool || !pgConnected) {
+      return res.status(503).json({ error: 'Secure support storage is unavailable.' });
+    }
+    const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+    if (!message || message.length > 2000) {
+      return res.status(400).json({ error: 'Message must contain 1 to 2000 characters.' });
+    }
+    let client: PoolClient | undefined;
+    try {
+      client = await pgPool.connect();
+      await client.query('BEGIN');
+      const conversation = await client.query(
+        'SELECT id FROM nexavip_support_conversations WHERE id = $1 FOR UPDATE',
+        [req.params.conversationId]
+      );
+      if (conversation.rowCount === 0) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: 'Conversation not found.' });
+      }
+      const messageId = crypto.randomBytes(16).toString('hex');
+      await client.query(
+        `INSERT INTO nexavip_support_messages (id, conversation_id, sender, body)
+         VALUES ($1, $2, 'staff', $3)`,
+        [messageId, req.params.conversationId, message]
+      );
+      await client.query(
+        `UPDATE nexavip_support_conversations
+         SET last_message = $2, last_sender = 'staff', status = 'answered', updated_at = NOW()
+         WHERE id = $1`,
+        [req.params.conversationId, message]
+      );
+      await client.query('COMMIT');
+      return res.status(201).json({ ok: true });
+    } catch (error) {
+      if (client) {
+        await client.query('ROLLBACK').catch((rollbackError) => {
+          console.error('[support] Unable to roll back staff reply:', rollbackError);
+        });
+      }
+      console.error('[support] Unable to send staff reply:', error);
+      return res.status(503).json({ error: 'Unable to send the support reply right now.' });
+    } finally {
+      client?.release();
+    }
   });
 
   app.post('/api/phone-user/deposit-click', (req, res) => {
@@ -5128,7 +5498,11 @@ async function startServer() {
   // Public safe status endpoint (never returns secret keys or merchant IDs)
   app.get('/api/casino/status', (_req, res) => {
     const cfg = getScriptCasinoConfig();
-    const publicBase = (process.env.CUSTOM_DOMAIN_URL || 'https://maharajgames.online').trim().replace(/\/+$/, '');
+    const publicBase = (
+      process.env.CUSTOM_DOMAIN_URL ||
+      process.env.RENDER_EXTERNAL_URL ||
+      'https://maharajgames.online'
+    ).trim().replace(/\/+$/, '');
     return res.json({
       ok: true,
       provider: 'Script.Casino',
@@ -5339,7 +5713,11 @@ async function startServer() {
     const device: 'desktop' | 'mobile' = req.body?.device === 'mobile' ? 'mobile' : 'desktop';
     const language = String(req.body?.language || 'en').trim().toLowerCase().slice(0, 10);
     const sessionId = `sess_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`;
-    const defaultReturn = (process.env.CUSTOM_DOMAIN_URL || 'https://maharajgames.online').trim();
+    const defaultReturn = (
+      process.env.CUSTOM_DOMAIN_URL ||
+      process.env.RENDER_EXTERNAL_URL ||
+      'https://maharajgames.online'
+    ).trim();
     const rawReturn = String(req.body?.return_url || '').trim();
     const returnUrl = isSafeExternalHttpsUrl(rawReturn)
       ? rawReturn
@@ -5401,7 +5779,11 @@ async function startServer() {
     }
     const device: 'desktop' | 'mobile' = req.body?.device === 'mobile' ? 'mobile' : 'desktop';
     const language = String(req.body?.language || 'en').trim().toLowerCase().slice(0, 10);
-    const defaultReturn = (process.env.CUSTOM_DOMAIN_URL || 'https://maharajgames.online').trim();
+    const defaultReturn = (
+      process.env.CUSTOM_DOMAIN_URL ||
+      process.env.RENDER_EXTERNAL_URL ||
+      'https://maharajgames.online'
+    ).trim();
     const rawReturn = String(req.body?.return_url || '').trim();
     const returnUrl = isSafeExternalHttpsUrl(rawReturn)
       ? rawReturn
